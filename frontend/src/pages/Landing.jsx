@@ -45,15 +45,15 @@ export default function Landing() {
 
         <h1 className="text-5xl sm:text-6xl font-bold leading-tight mb-6 tracking-tight">
           {t(
-            <><span className="text-white">Avalie a maturidade</span><br /><span className="text-blue-400">da sua organizacao</span></>,
+            <><span className="text-white">Avalie a maturidade</span><br /><span className="text-blue-400">da sua organização</span></>,
             <><span className="text-white">Assess your organization</span><br /><span className="text-blue-400">with the right template</span></>
           )}
         </h1>
 
         <p className="text-white/60 text-lg sm:text-xl max-w-2xl mx-auto mb-6 leading-relaxed">
           {t(
-            'Escolha uma das avaliacoes disponiveis e receba um relatorio personalizado com recomendacoes e roadmap para a sua jornada de Inteligencia Artificial.',
-            'Choose one of the available assessments and receive a personalized report with recommendations and roadmap for your AI journey.'
+            'Escolha uma das avaliações disponíveis e receba um relatório personalizado com recomendações e roadmap para a sua jornada.',
+            'Choose one of the available assessments and receive a personalized report with recommendations and roadmap for your journey.'
           )}
         </p>
       </div>
@@ -88,7 +88,7 @@ export default function Landing() {
             rel="noopener noreferrer"
             className="text-white/40 hover:text-white/70 underline underline-offset-2 transition-colors"
           >
-            {t('Politica de Privacidade', 'Privacy Policy')}
+            {t('Política de Privacidade', 'Privacy Policy')}
           </a>
         </div>
       </div>
@@ -120,7 +120,7 @@ function TemplateCard({ template, lang, onStart }) {
               </div>
               <span>
                 <span className="text-white font-medium">{template.pillar_count}</span>{' '}
-                {t('pilares de avaliacao', 'assessment pillars')}
+                {t('pilares de avaliação', 'assessment pillars')}
               </span>
             </div>
           )}
@@ -128,7 +128,7 @@ function TemplateCard({ template, lang, onStart }) {
             <div className="w-7 h-7 bg-blue-500/15 rounded-lg flex items-center justify-center flex-shrink-0">
               <FileText className="w-4 h-4 text-blue-400" />
             </div>
-            <span>{t('Relatorio personalizado gerado por IA', 'Personalized AI-generated report')}</span>
+            <span>{t('Relatório personalizado', 'Personalized report')}</span>
           </div>
           {security && (
             <div className="flex items-center gap-3 text-sm text-white/60">
@@ -146,7 +146,7 @@ function TemplateCard({ template, lang, onStart }) {
         className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold gap-2 rounded-xl"
         size="lg"
       >
-        {t('Iniciar Avaliacao', 'Start Assessment')}
+        {t('Iniciar Avaliação', 'Start Assessment')}
         <ArrowRight className="w-4 h-4" />
       </Button>
     </div>
@@ -158,13 +158,13 @@ function FallbackAssessmentCard({ lang, onStart }) {
   const features = [
     {
       icon: <BarChart3 className="w-4 h-4 text-blue-400" />,
-      pt: '6 pilares de avaliacao',
+      pt: '6 pilares de avaliação',
       en: '6 assessment pillars'
     },
     {
       icon: <FileText className="w-4 h-4 text-blue-400" />,
-      pt: 'Relatorio personalizado gerado por IA',
-      en: 'Personalized AI-generated report'
+      pt: 'Relatório personalizado',
+      en: 'Personalized report'
     },
     {
       icon: <Shield className="w-4 h-4 text-blue-400" />,
@@ -180,8 +180,8 @@ function FallbackAssessmentCard({ lang, onStart }) {
       </h2>
       <p className="text-white/60 text-sm leading-relaxed mb-6">
         {t(
-          'Avalie a maturidade da sua organizacao em 6 pilares criticos e receba um plano de acao personalizado para a sua jornada de IA.',
-          'Evaluate your organization across 6 critical pillars and receive a personalized action plan for your AI journey.'
+          'Avalie a maturidade da sua organização em 6 pilares críticos e receba um plano de ação personalizado para a sua jornada.',
+          'Evaluate your organization across 6 critical pillars and receive a personalized action plan for your journey.'
         )}
       </p>
       <div className="space-y-3 mb-6">
@@ -199,7 +199,7 @@ function FallbackAssessmentCard({ lang, onStart }) {
         className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold gap-2 rounded-xl"
         size="lg"
       >
-        {t('Iniciar Avaliacao', 'Start Assessment')}
+        {t('Iniciar Avaliação', 'Start Assessment')}
         <ArrowRight className="w-4 h-4" />
       </Button>
     </div>

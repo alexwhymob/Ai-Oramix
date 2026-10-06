@@ -217,10 +217,10 @@ export default function AdminAssessmentTemplates() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 px-3 py-2 text-xs text-slate-600">
-                Templates do tipo <span className="font-semibold">Assessment</span> aparecem na landing page publica.
+                Templates do tipo <span className="font-semibold">Assessment</span> aparecem na landing page pública.
               </div>
               <div className="rounded-lg border border-orange-500/20 bg-orange-500/5 px-3 py-2 text-xs text-slate-600">
-                Templates do tipo <span className="font-semibold">Sub-assessment</span> ficam disponiveis apenas para fluxos internos/derivados.
+                Templates do tipo <span className="font-semibold">Sub-assessment</span> ficam disponíveis apenas para fluxos internos/derivados.
               </div>
             </div>
 

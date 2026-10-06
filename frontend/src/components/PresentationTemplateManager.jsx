@@ -18,9 +18,9 @@ const EMPTY_TEMPLATE = {
   branding_logo_url: '',
   branding_cover_image_url: '',
   branding_footer_text: 'Confidential - Oramix',
-  cover_title_pt: 'Relatorio Executivo de Maturidade',
+  cover_title_pt: 'Relatório Executivo de Maturidade',
   cover_title_en: 'Executive Readiness Presentation',
-  cover_subtitle_pt: 'Resumo executivo da avaliacao',
+  cover_subtitle_pt: 'Resumo executivo da avaliação',
   cover_subtitle_en: 'Executive summary of the assessment',
   include_summary: true,
   include_global_score: true,
@@ -179,9 +179,9 @@ export default function PresentationTemplateManager() {
             <Field label="Footer Text" value={draft.branding_footer_text} onChange={(value) => setField('branding_footer_text', value)} placeholder="Confidential - Oramix" />
             <Field label="Logo URL" value={draft.branding_logo_url} onChange={(value) => setField('branding_logo_url', value)} placeholder="https://..." />
             <Field label="Cover Image URL" value={draft.branding_cover_image_url} onChange={(value) => setField('branding_cover_image_url', value)} placeholder="https://..." />
-            <Field label="Cover Title PT" value={draft.cover_title_pt} onChange={(value) => setField('cover_title_pt', value)} placeholder="Relatorio Executivo de Maturidade" />
+            <Field label="Cover Title PT" value={draft.cover_title_pt} onChange={(value) => setField('cover_title_pt', value)} placeholder="Relatório Executivo de Maturidade" />
             <Field label="Cover Title EN" value={draft.cover_title_en} onChange={(value) => setField('cover_title_en', value)} placeholder="Executive Readiness Presentation" />
-            <Field label="Cover Subtitle PT" value={draft.cover_subtitle_pt} onChange={(value) => setField('cover_subtitle_pt', value)} placeholder="Resumo executivo da avaliacao" />
+            <Field label="Cover Subtitle PT" value={draft.cover_subtitle_pt} onChange={(value) => setField('cover_subtitle_pt', value)} placeholder="Resumo executivo da avaliação" />
             <Field label="Cover Subtitle EN" value={draft.cover_subtitle_en} onChange={(value) => setField('cover_subtitle_en', value)} placeholder="Executive summary of the assessment" />
           </div>
 

@@ -55,16 +55,16 @@ export default function AssessmentLanding() {
       <div className="min-h-screen bg-gradient-to-br from-[#0D1B2A] via-[#122034] to-[#0D1B2A] flex items-center justify-center text-white">
         <div className="text-center space-y-4 px-6">
           <AlertTriangle className="w-12 h-12 text-yellow-400 mx-auto" />
-          <h1 className="text-2xl font-bold">{t('Avaliacao nao encontrada', 'Assessment not found')}</h1>
+          <h1 className="text-2xl font-bold">{t('Avaliação não encontrada', 'Assessment not found')}</h1>
           <p className="text-white/50">
             {t(
-              'Este link de avaliacao nao existe ou esta inativo.',
+              'Este link de avaliação não existe ou está inativo.',
               'This assessment link does not exist or is inactive.'
             )}
           </p>
           <Link to="/" className="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300 text-sm">
             <ArrowLeft className="w-4 h-4" />
-            {t('Ver todas as avaliacoes', 'View all assessments')}
+            {t('Ver todas as avaliações', 'View all assessments')}
           </Link>
         </div>
       </div>
@@ -94,7 +94,7 @@ export default function AssessmentLanding() {
         <div className="flex items-center gap-3">
           <LanguageToggle dark />
           <Link to="/" className="text-white/40 hover:text-white text-sm transition-colors hidden sm:block">
-            {t('Todas as avaliacoes', 'All assessments')}
+            {t('Todas as avaliações', 'All assessments')}
           </Link>
         </div>
       </header>
@@ -126,7 +126,7 @@ export default function AssessmentLanding() {
           )}
           <div className="flex items-center gap-2.5 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white/70">
             <FileText className="w-4 h-4 text-blue-400" />
-            <span>{t('Relatorio IA personalizado', 'Personalized AI report')}</span>
+            <span>{t('Relatório personalizado', 'Personalized report')}</span>
           </div>
           {security && (
             <div className="flex items-center gap-2.5 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white/70">
@@ -141,7 +141,7 @@ export default function AssessmentLanding() {
           size="lg"
           className="bg-blue-500 hover:bg-blue-600 text-white font-semibold gap-2 px-10 rounded-xl text-base"
         >
-          {t('Iniciar Avaliacao', 'Start Assessment')}
+          {t('Iniciar Avaliação', 'Start Assessment')}
           <ArrowRight className="w-5 h-5" />
         </Button>
       </div>

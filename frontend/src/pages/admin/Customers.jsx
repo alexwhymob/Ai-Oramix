@@ -312,10 +312,10 @@ export default function AdminCustomers() {
           className="bg-[#152233] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white/70 focus:outline-none focus:border-blue-500/50 cursor-pointer"
         >
           <option value="">Todos os estados</option>
-          <option value="completed">Concluido</option>
+          <option value="completed">Concluído</option>
           <option value="in_progress">Em curso</option>
-          <option value="not_started">Nao iniciado</option>
-          <option value="no_assessment">Sem avaliacao</option>
+          <option value="not_started">Não iniciado</option>
+          <option value="no_assessment">Sem avaliação</option>
         </select>
 
         {activeFiltersCount > 0 && (
@@ -488,7 +488,7 @@ export default function AdminCustomers() {
               <Select value={form.language} onValueChange={(value) => set('language', value)}>
                 <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pt">PT Portugues</SelectItem>
+                  <SelectItem value="pt">PT Português</SelectItem>
                   <SelectItem value="en">EN English</SelectItem>
                 </SelectContent>
               </Select>

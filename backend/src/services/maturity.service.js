@@ -8,7 +8,7 @@ const DEFAULT_LEVELS = [
     level: 1,
     min_score: 1,
     max_score: 1.99,
-    label_pt: 'Nao Preparado',
+    label_pt: 'Não Preparado',
     label_en: 'Not Ready',
     color: '#ef4444',
     emoji: 'red',
@@ -24,7 +24,7 @@ const DEFAULT_LEVELS = [
     label_en: 'Emerging',
     color: '#f97316',
     emoji: 'orange',
-    recommendation_pt: 'Investir em quick wins de dados + formacao; pilotos so em processos simples',
+    recommendation_pt: 'Investir em quick wins de dados + formação; pilotos só em processos simples',
     recommendation_en: 'Invest in data quick wins + training; pilots only in simple processes',
     order: 2
   },
@@ -36,7 +36,7 @@ const DEFAULT_LEVELS = [
     label_en: 'Developing',
     color: '#eab308',
     emoji: 'yellow',
-    recommendation_pt: 'Pilotos focados nos gaps identificados; reforcar seguranca e compliance',
+    recommendation_pt: 'Pilotos focados nos gaps identificados; reforçar segurança e compliance',
     recommendation_en: 'Pilots focused on identified gaps; reinforce security and compliance',
     order: 3
   },
@@ -48,7 +48,7 @@ const DEFAULT_LEVELS = [
     label_en: 'Ready',
     color: '#22c55e',
     emoji: 'green',
-    recommendation_pt: 'Projetos de IA com confianca; focar em governance e ROI',
+    recommendation_pt: 'Projetos de IA com confiança; focar em governance e ROI',
     recommendation_en: 'AI projects with confidence; focus on governance and ROI',
     order: 4
   },
@@ -56,11 +56,11 @@ const DEFAULT_LEVELS = [
     level: 5,
     min_score: 4.3,
     max_score: 5,
-    label_pt: 'Avancado',
+    label_pt: 'Avançado',
     label_en: 'Advanced',
     color: '#3b82f6',
     emoji: 'blue',
-    recommendation_pt: 'Escalar, otimizar e inovar; explorar casos de uso avancados',
+    recommendation_pt: 'Escalar, otimizar e inovar; explorar casos de uso avançados',
     recommendation_en: 'Scale, optimise and innovate; explore advanced use cases',
     order: 5
   }

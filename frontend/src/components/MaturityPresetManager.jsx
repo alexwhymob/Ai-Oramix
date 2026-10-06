@@ -133,14 +133,14 @@ export default function MaturityPresetManager() {
       setPresetForm(EMPTY_PRESET);
       await invalidateAll();
     } catch (error) {
-      toast.error(error.message || 'Nao foi possivel guardar o preset');
+      toast.error(error.message || 'Não foi possível guardar o preset');
     } finally {
       setSavingPreset(false);
     }
   };
 
   const deletePreset = async (presetId) => {
-    if (!window.confirm('Apagar este preset e todos os seus niveis?')) {
+    if (!window.confirm('Apagar este preset e todos os seus níveis?')) {
       return;
     }
 
@@ -151,7 +151,7 @@ export default function MaturityPresetManager() {
       toast.success('Preset apagado');
       await invalidateAll();
     } catch (error) {
-      toast.error(error.message || 'Nao foi possivel apagar o preset');
+      toast.error(error.message || 'Não foi possível apagar o preset');
     }
   };
 
@@ -192,12 +192,12 @@ export default function MaturityPresetManager() {
         await base44.entities.MaturityLevel.update(editingLevelId, payload);
       }
 
-      toast.success(editingLevelId === 'new' ? 'Nivel criado' : 'Nivel atualizado');
+      toast.success(editingLevelId === 'new' ? 'Nível criado' : 'Nível atualizado');
       setEditingLevelId(null);
       setLevelForm(EMPTY_LEVEL);
       await invalidateAll();
     } catch (error) {
-      toast.error(error.message || 'Nao foi possivel guardar o nivel');
+      toast.error(error.message || 'Não foi possível guardar o nível');
     } finally {
       setSavingLevel(false);
     }
@@ -206,10 +206,10 @@ export default function MaturityPresetManager() {
   const deleteLevel = async (levelId) => {
     try {
       await base44.entities.MaturityLevel.delete(levelId);
-      toast.success('Nivel apagado');
+      toast.success('Nível apagado');
       await invalidateAll();
     } catch (error) {
-      toast.error(error.message || 'Nao foi possivel apagar o nivel');
+      toast.error(error.message || 'Não foi possível apagar o nível');
     }
   };
 
@@ -280,7 +280,7 @@ export default function MaturityPresetManager() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-white/30">{presetLevels.length} niveis</span>
+                <span className="text-xs text-white/30">{presetLevels.length} níveis</span>
                 <Button variant="ghost" size="icon" onClick={() => openEditPreset(preset)} className="text-white/50 hover:text-white">
                   <Edit2 className="w-4 h-4" />
                 </Button>
@@ -336,7 +336,7 @@ export default function MaturityPresetManager() {
                               {level.label_en ? <span className="text-white/40"> / {level.label_en}</span> : null}
                             </div>
                             <div className="text-xs text-white/40">
-                              {Number(level.min_score).toFixed(2)} ate {Number(level.max_score).toFixed(2)}
+                              {Number(level.min_score).toFixed(2)} até {Number(level.max_score).toFixed(2)}
                             </div>
                             {level.recommendation_pt && (
                               <div className="text-xs text-white/50 mt-1">{level.recommendation_pt}</div>
@@ -371,7 +371,7 @@ export default function MaturityPresetManager() {
 
                 {editingLevelId !== 'new' && (
                   <Button size="sm" variant="outline" onClick={() => openNewLevel(preset.id)} className="border-white/10 text-white/70 hover:bg-white/5 gap-1.5">
-                    <Plus className="w-3.5 h-3.5" /> Adicionar nivel
+                    <Plus className="w-3.5 h-3.5" /> Adicionar nível
                   </Button>
                 )}
               </div>
@@ -427,7 +427,7 @@ function LevelForm({ form, setField, onSave, onCancel, saving }) {
     <div className="space-y-3">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div>
-          <Label className="text-xs text-white/50">Nivel</Label>
+          <Label className="text-xs text-white/50">Nível</Label>
           <Input type="number" value={form.level} onChange={(event) => setField('level', event.target.value)} className="mt-1 bg-[#152233] border-white/10 text-white" />
         </div>
         <div>
@@ -471,11 +471,11 @@ function LevelForm({ form, setField, onSave, onCancel, saving }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div>
-          <Label className="text-xs text-white/50">Recomendacao PT</Label>
+          <Label className="text-xs text-white/50">Recomendação PT</Label>
           <Textarea value={form.recommendation_pt} onChange={(event) => setField('recommendation_pt', event.target.value)} rows={3} className="mt-1 bg-[#152233] border-white/10 text-white" />
         </div>
         <div>
-          <Label className="text-xs text-white/50">Recomendacao EN</Label>
+          <Label className="text-xs text-white/50">Recomendação EN</Label>
           <Textarea value={form.recommendation_en} onChange={(event) => setField('recommendation_en', event.target.value)} rows={3} className="mt-1 bg-[#152233] border-white/10 text-white" />
         </div>
       </div>
@@ -484,7 +484,7 @@ function LevelForm({ form, setField, onSave, onCancel, saving }) {
         <Button size="sm" variant="ghost" onClick={onCancel} className="text-white/50">Cancelar</Button>
         <Button size="sm" onClick={onSave} disabled={saving || !form.label_pt} className="bg-blue-500 hover:bg-blue-600 text-white gap-1.5">
           {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-          Guardar nivel
+          Guardar nível
         </Button>
       </div>
     </div>

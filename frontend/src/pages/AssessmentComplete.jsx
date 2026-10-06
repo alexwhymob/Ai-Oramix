@@ -185,11 +185,11 @@ export default function AssessmentComplete() {
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <CheckCircle2 className="w-9 h-9 text-green-600" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground mb-2">{t('Avaliacao concluida!', 'Assessment complete!')}</h1>
+          <h1 className="text-3xl font-bold text-foreground mb-2">{t('Avaliação concluída!', 'Assessment complete!')}</h1>
           <p className="text-muted-foreground">
             {t('Obrigado, ', 'Thank you, ')}
             {customer?.name || ''}
-            . {t('A sua avaliacao foi submetida com sucesso.', 'Your assessment has been submitted successfully.')}
+            . {t('A sua avaliação foi submetida com sucesso.', 'Your assessment has been submitted successfully.')}
           </p>
         </div>
 
@@ -295,7 +295,7 @@ export default function AssessmentComplete() {
                           <AlertTriangle className="w-4 h-4 text-white" />
                         </div>
                         <span className="text-xs font-bold text-orange-600 uppercase tracking-wide">
-                          {t('Proximo passo recomendado', 'Recommended next step')}
+                          {t('Próximo passo recomendado', 'Recommended next step')}
                         </span>
                       </div>
                     ) : <div />}
@@ -314,24 +314,24 @@ export default function AssessmentComplete() {
                           isCompleted ? 'bg-green-500' : isInProgress ? 'bg-orange-500' : 'bg-slate-400'
                         }`}
                       />
-                      {isCompleted ? t('Concluida', 'Completed') : isInProgress ? t('Em curso', 'In progress') : t('Por iniciar', 'Not started')}
+                      {isCompleted ? t('Concluída', 'Completed') : isInProgress ? t('Em curso', 'In progress') : t('Por iniciar', 'Not started')}
                     </span>
                   </div>
 
                   <h3 className="font-bold text-base text-foreground mb-1">
                     {isCompleted
-                      ? t(`Sub-avaliacao de ${pillarName} concluida`, `${pillarName} sub-assessment completed`)
-                      : t(`Sub-avaliacao aprofundada: ${pillarName}`, `In-depth sub-assessment: ${pillarName}`)}
+                      ? t(`Sub-avaliação de ${pillarName} concluída`, `${pillarName} sub-assessment completed`)
+                      : t(`Sub-avaliação aprofundada: ${pillarName}`, `In-depth sub-assessment: ${pillarName}`)}
                   </h3>
 
                   <p className="text-sm text-muted-foreground mb-4">
                     {isCompleted
                       ? t(
-                          'Consulte os resultados detalhados desta sub-avaliacao para conhecer as recomendacoes especificas desta area.',
+                          'Consulte os resultados detalhados desta sub-avaliação para conhecer as recomendações específicas desta área.',
                           'View the detailed results of this sub-assessment to see the specific recommendations for this area.'
                         )
                       : t(
-                          `A avaliacao principal identificou oportunidades de melhoria em ${pillarName}. Esta sub-avaliacao aprofunda o diagnostico e ajuda-nos a produzir recomendacoes mais concretas e priorizadas.`,
+                          `A avaliação principal identificou oportunidades de melhoria em ${pillarName}. Esta sub-avaliação aprofunda o diagnóstico e ajuda-nos a produzir recomendações mais concretas e priorizadas.`,
                           `The main assessment identified improvement opportunities in ${pillarName}. This sub-assessment deepens the diagnosis and helps us produce more concrete, prioritized recommendations.`
                         )}
                   </p>
@@ -342,7 +342,7 @@ export default function AssessmentComplete() {
                     </Button>
                   ) : (
                     <Button onClick={() => openSubAssessment(subAssessment.id)} className="bg-orange-500 hover:bg-orange-600 text-white gap-1.5">
-                      {t(`Iniciar sub-avaliacao de ${pillarName}`, `Start ${pillarName} sub-assessment`)} <ArrowRight className="w-4 h-4" />
+                      {t(`Iniciar sub-avaliação de ${pillarName}`, `Start ${pillarName} sub-assessment`)} <ArrowRight className="w-4 h-4" />
                     </Button>
                   )}
                 </div>
@@ -353,7 +353,7 @@ export default function AssessmentComplete() {
 
         <p className="text-center text-sm text-muted-foreground mt-8">
           {t(
-            'O relatorio detalhado sera preparado pela equipa Oramix e enviado para ',
+            'O relatório detalhado será preparado pela equipa Oramix e enviado para ',
             'The detailed report will be prepared by the Oramix team and sent to '
           )}
           <strong>{customer?.email}</strong>.
@@ -368,10 +368,10 @@ export default function AssessmentComplete() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-bold text-sm text-foreground leading-tight">
-                {t(`Sub-avaliacao de ${popupPillarName} por concluir`, `${popupPillarName} sub-assessment pending`)}
+                {t(`Sub-avaliação de ${popupPillarName} por concluir`, `${popupPillarName} sub-assessment pending`)}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {t('Complete para obter recomendacoes mais precisas.', 'Complete it to get more precise recommendations.')}
+                {t('Complete para obter recomendações mais precisas.', 'Complete it to get more precise recommendations.')}
               </p>
             </div>
             <Button size="sm" onClick={() => openSubAssessment(popupSubAssessment.id)} className="bg-orange-500 hover:bg-orange-600 text-white gap-1 flex-shrink-0">

@@ -63,7 +63,7 @@ export async function notifyAssessmentSubmitted(assessmentId) {
 
   const payload = JSON.stringify({
     title: 'Nova submissao recebida',
-    body: 'Uma avaliacao foi concluida e esta pronta para consulta.',
+    body: 'Uma avaliação foi concluída e está pronta para consulta.',
     url: `/admin/assessment/${assessment.id}`,
     assessmentId: assessment.id
   });

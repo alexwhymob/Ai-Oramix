@@ -120,7 +120,7 @@ export default function SubAssessmentComplete() {
             <Link to={`/complete/${subAssessment.parent_assessment_id}`}>
               <Button variant="outline" size="sm" className="gap-1.5 text-xs">
                 <ArrowLeft className="w-3.5 h-3.5" />
-                {t('Voltar a avaliacao principal', 'Back to main assessment')}
+                {t('Voltar a avaliação principal', 'Back to main assessment')}
               </Button>
             </Link>
           )}
@@ -132,11 +132,11 @@ export default function SubAssessmentComplete() {
           <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <Database className="w-9 h-9 text-orange-600" />
           </div>
-          <h1 className="text-3xl font-bold text-foreground mb-2">{t('Sub-avaliacao concluida!', 'Sub-assessment complete!')}</h1>
+          <h1 className="text-3xl font-bold text-foreground mb-2">{t('Sub-avaliação concluída!', 'Sub-assessment complete!')}</h1>
           <p className="text-muted-foreground">
             {t('Obrigado, ', 'Thank you, ')}
             {customer?.name || ''}
-            . {t('A sua sub-avaliacao foi submetida com sucesso.', 'Your sub-assessment has been submitted successfully.')}
+            . {t('A sua sub-avaliação foi submetida com sucesso.', 'Your sub-assessment has been submitted successfully.')}
           </p>
         </div>
 
@@ -157,7 +157,7 @@ export default function SubAssessmentComplete() {
               )}
               <p className="text-sm text-muted-foreground">
                 {t(
-                  'Este score reflete a maturidade especifica desta area na sua organizacao.',
+                  'Este score reflete a maturidade específica desta área na sua organização.',
                   'This score reflects the specific maturity of this area in your organisation.'
                 )}
               </p>
@@ -167,7 +167,7 @@ export default function SubAssessmentComplete() {
 
         <div className="bg-white rounded-2xl border shadow-sm p-5 mb-6">
           <h3 className="font-semibold text-sm mb-4 text-muted-foreground uppercase tracking-wide">
-            {t('Resultados por dimensao', 'Results by dimension')}
+            {t('Resultados por dimensão', 'Results by dimension')}
           </h3>
           <div className="space-y-3">
             {pillarScores.map((score) => {
@@ -291,7 +291,7 @@ export default function SubAssessmentComplete() {
 
         <p className="text-center text-sm text-muted-foreground mt-8">
           {t(
-            'O relatorio detalhado desta sub-avaliacao sera integrado na analise completa da Oramix.',
+            'O relatório detalhado desta sub-avaliação será integrado na análise completa da Oramix.',
             'The detailed report for this sub-assessment will be integrated into the full Oramix analysis.'
           )}
         </p>

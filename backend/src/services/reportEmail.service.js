@@ -86,6 +86,7 @@ export function createSendReport(deps = {}) {
         buildTemplateVariablesWithMaturity({
           assessment,
           customer,
+          assessmentTemplate,
           appUrl: payload.appUrl,
           maturityLabel: maturity.label
         }),
@@ -127,25 +128,25 @@ export function buildReportReadyEmail({ assessment, customer, appUrl = null, mat
   const score = formatScore(assessment.global_score);
 
   const subject = isPt
-    ? `O seu Relatorio de Maturidade em IA esta pronto - ${customer.company}`
+    ? `O seu Relatório de Maturidade em IA está pronto - ${customer.company}`
     : `Your AI Readiness Report is ready - ${customer.company}`;
 
   const accessLine = appUrl
     ? (isPt
-      ? `Pode aceder a ferramenta aqui: ${appUrl}`
+      ? `Pode aceder à ferramenta aqui: ${appUrl}`
       : `You can access the tool here: ${appUrl}`)
     : (isPt
-      ? 'Entre em contacto com a equipa Oramix para aceder ao relatorio completo.'
+      ? 'Entre em contacto com a equipa Oramix para aceder ao relatório completo.'
       : 'Please contact the Oramix team to access the full report.');
 
   const text = isPt
     ? [
       `Caro/a ${customer.name},`,
       '',
-      'O seu Relatorio de Maturidade em IA esta pronto.',
+      'O seu Relatório de Maturidade em IA está pronto.',
       '',
       `Score Global: ${score}/5.0`,
-      `Nivel de Maturidade: ${resolvedMaturityLabel}`,
+      `Nível de Maturidade: ${resolvedMaturityLabel}`,
       '',
       accessLine,
       '',

@@ -31,9 +31,9 @@ const DEFAULT_PRESENTATION_TEMPLATE = {
   branding_logo_url: null,
   branding_cover_image_url: null,
   branding_footer_text: 'Confidential - Oramix',
-  cover_title_pt: 'Relatorio Executivo de Maturidade',
+  cover_title_pt: 'Relatório Executivo de Maturidade',
   cover_title_en: 'Executive Readiness Presentation',
-  cover_subtitle_pt: 'Resumo executivo da avaliacao',
+  cover_subtitle_pt: 'Resumo executivo da avaliação',
   cover_subtitle_en: 'Executive summary of the assessment',
   include_summary: true,
   include_global_score: true,
@@ -564,7 +564,7 @@ function addSummarySlide(pptx, template, data) {
         : textLabel(data.language, 'Resumo Executivo (cont.)', 'Executive Summary (cont.)')
     );
 
-    slide.addText(chunk.length > 0 ? chunk.map((item) => ({ text: item, options: { bullet: { indent: 18 } } })) : [textLabel(data.language, 'Sem resumo disponivel.', 'No summary available.')], {
+    slide.addText(chunk.length > 0 ? chunk.map((item) => ({ text: item, options: { bullet: { indent: 18 } } })) : [textLabel(data.language, 'Sem resumo disponível.', 'No summary available.')], {
       x: 0.75,
       y: 1.35,
       w: 7.5,
@@ -596,9 +596,9 @@ function addSummarySlide(pptx, template, data) {
 }
 
 function addGlobalScoreSlide(pptx, template, data) {
-  const slide = addStandardSlide(pptx, template, textLabel(data.language, 'Visao Global', 'Global Overview'));
+  const slide = addStandardSlide(pptx, template, textLabel(data.language, 'Visão Global', 'Global Overview'));
 
-  slide.addText(textLabel(data.language, 'Indicadores principais da avaliacao.', 'Top indicators from the assessment.'), {
+  slide.addText(textLabel(data.language, 'Indicadores principais da avaliação.', 'Top indicators from the assessment.'), {
     x: 0.75, y: 0.9, w: 5.5, h: 0.3, fontSize: 11, color: '6B7280', margin: 0
   });
 
@@ -628,7 +628,7 @@ function addGlobalScoreSlide(pptx, template, data) {
 
   addInfoCard(pptx, slide, template, 6.2, 1.5, 2.35, 1.0, textLabel(data.language, 'Empresa', 'Company'), data.customer.company);
   addInfoCard(pptx, slide, template, 8.8, 1.5, 1.7, 1.0, textLabel(data.language, 'Setor', 'Sector'), data.customer.sector || '-');
-  addInfoCard(pptx, slide, template, 10.8, 1.5, 1.6, 1.0, textLabel(data.language, 'Dimensao', 'Size'), data.customer.company_size || '-');
+  addInfoCard(pptx, slide, template, 10.8, 1.5, 1.6, 1.0, textLabel(data.language, 'Dimensão', 'Size'), data.customer.company_size || '-');
   addInfoCard(pptx, slide, template, 6.2, 2.8, 3.15, 1.0, textLabel(data.language, 'Maturidade', 'Maturity'), data.maturityLabel);
   addInfoCard(pptx, slide, template, 9.6, 2.8, 2.8, 1.0, textLabel(data.language, 'Data', 'Date'), data.completionDate);
 
@@ -824,7 +824,7 @@ function addConsultantNotesSlide(pptx, template, data) {
   const notes = data.consultantNotes.slice(0, template.max_consultant_notes);
 
   if (notes.length === 0) {
-    slide.addText(textLabel(data.language, 'Sem notas do consultor disponiveis.', 'No consultant notes available.'), {
+    slide.addText(textLabel(data.language, 'Sem notas do consultor disponíveis.', 'No consultant notes available.'), {
       x: 0.9, y: 1.5, w: 6.2, h: 0.4, fontSize: 14, color: '6B7280'
     });
     return;
@@ -916,7 +916,7 @@ function addInfoCard(pptx, slide, template, x, y, w, h, label, value) {
 }
 
 function addBulletColumns(pptx, slide, template, items, language) {
-  const list = items.length > 0 ? items : [textLabel(language, 'Sem itens disponiveis.', 'No items available.')];
+  const list = items.length > 0 ? items : [textLabel(language, 'Sem itens disponíveis.', 'No items available.')];
 
   list.forEach((item, index) => {
     const y = 1.35 + index * 1.1;
@@ -982,7 +982,7 @@ function buildPillarSummaryText(data) {
     `${textLabel(data.language, 'Pilar mais forte', 'Strongest pillar')}: ${strongest ? displayPillarName(strongest, data.language) : '-'}`,
     `${textLabel(data.language, 'Pilar com maior gap', 'Largest gap')}: ${weakest ? displayPillarName(weakest, data.language) : '-'}`,
     '',
-    narrative || textLabel(data.language, 'Resumo analitico indisponivel.', 'Analytical summary unavailable.')
+    narrative || textLabel(data.language, 'Resumo analítico indisponível.', 'Analytical summary unavailable.')
   ].filter(Boolean).join('\n');
 }
 
@@ -995,7 +995,7 @@ function topAndBottomPillarsText(data) {
     textLabel(data.language, 'Pilares mais fortes', 'Top pillars'),
     ...top.map((pillar) => `- ${displayPillarName(pillar, data.language)} (${formatScore(pillar.score)})`),
     '',
-    textLabel(data.language, 'Pilares prioritarios', 'Priority pillars'),
+    textLabel(data.language, 'Pilares prioritários', 'Priority pillars'),
     ...bottom.map((pillar) => `- ${displayPillarName(pillar, data.language)} (${formatScore(pillar.score)})`)
   ].join('\n');
 }
@@ -1003,11 +1003,11 @@ function topAndBottomPillarsText(data) {
 function buildRadarInterpretation(data) {
   const narrative = data.radarNarrative;
   const lines = [
-    `${textLabel(data.language, 'Nivel de maturidade', 'Maturity level')}: ${data.maturityLabel}`,
+    `${textLabel(data.language, 'Nível de maturidade', 'Maturity level')}: ${data.maturityLabel}`,
     '',
-    narrative || textLabel(data.language, 'Analise textual nao disponivel.', 'Narrative analysis not available.'),
+    narrative || textLabel(data.language, 'Análise textual não disponível.', 'Narrative analysis not available.'),
     '',
-    `${textLabel(data.language, 'Numero de pilares', 'Number of pillars')}: ${data.pillarScores.length}`
+    `${textLabel(data.language, 'Número de pilares', 'Number of pillars')}: ${data.pillarScores.length}`
   ];
 
   return splitNarrativeForSlides(lines, 320);

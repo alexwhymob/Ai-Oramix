@@ -11,7 +11,7 @@ import { useLanguage } from '@/lib/useLanguage';
 import { base44 } from '@/api/base44Client';
 import { isCorporateEmail } from '@/lib/blockedEmailDomains';
 
-const SECTORS = ['Tecnologia', 'Saude', 'Industria', 'Retalho', 'Servicos Financeiros', 'Educacao', 'Energia', 'Logistica', 'Construcao', 'Outro'];
+const SECTORS = ['Tecnologia', 'Saúde', 'Indústria', 'Retalho', 'Serviços Financeiros', 'Educação', 'Energia', 'Logística', 'Construção', 'Outro'];
 const SIZES = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
 
 /**
@@ -99,12 +99,12 @@ export default function CustomerRegister() {
     }
 
     if (!dataConsent) {
-      setConsentError(t('Tem de autorizar o tratamento de dados para iniciar a avaliacao.', 'You must authorize data processing to start the assessment.'));
+      setConsentError(t('Tem de autorizar o tratamento de dados para iniciar a avaliação.', 'You must authorize data processing to start the assessment.'));
       return;
     }
 
     if (!form.company_size) {
-      setEmailError(t('Selecione a dimensao da empresa para iniciar a avaliacao.', 'Select the company size to start the assessment.'));
+      setEmailError(t('Selecione a dimensão da empresa para iniciar a avaliação.', 'Select the company size to start the assessment.'));
       return;
     }
 
@@ -129,22 +129,22 @@ export default function CustomerRegister() {
 
       if (response.data?.error) {
         if (response.data.error === 'data_consent_required') {
-          setConsentError(t('Tem de autorizar o tratamento de dados para iniciar a avaliacao.', 'You must authorize data processing to start the assessment.'));
+          setConsentError(t('Tem de autorizar o tratamento de dados para iniciar a avaliação.', 'You must authorize data processing to start the assessment.'));
         } else {
-          setEmailError(t('Email corporativo obrigatorio. Dominios pessoais nao sao aceites.', 'Corporate email required. Personal email domains are not accepted.'));
+          setEmailError(t('Email corporativo obrigatório. Domínios pessoais não são aceites.', 'Corporate email required. Personal email domains are not accepted.'));
         }
         return;
       }
 
       if (!response.data?.accessToken) {
-        setEmailError(t('Nao foi possivel iniciar a avaliacao. Tente novamente.', 'Could not start the assessment. Please try again.'));
+        setEmailError(t('Não foi possível iniciar a avaliação. Tente novamente.', 'Could not start the assessment. Please try again.'));
         return;
       }
 
       navigate(`/quiz#access=${encodeURIComponent(response.data.accessToken)}`);
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
-      setEmailError(message || t('Ocorreu um erro ao iniciar a avaliacao. Tente novamente.', 'An error occurred while starting the assessment. Please try again.'));
+      setEmailError(message || t('Ocorreu um erro ao iniciar a avaliação. Tente novamente.', 'An error occurred while starting the assessment. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -172,13 +172,13 @@ export default function CustomerRegister() {
           <h1 className="text-3xl font-bold text-foreground mb-2">
             {template
               ? (lang === 'pt' ? template.name_pt : (template.name_en || template.name_pt))
-              : t('Registar Avaliacao', 'Register for Assessment')}
+              : t('Registar Avaliação', 'Register for Assessment')}
           </h1>
           <p className="text-muted-foreground">
             {template
               ? ((lang === 'pt' ? template.pitch_pt : (template.pitch_en || template.pitch_pt))
-                || t('Preencha os seus dados para iniciar a avaliacao.', 'Fill in your details to start the assessment.'))
-              : t('Preencha os seus dados para iniciar a avaliacao de maturidade em IA.', 'Fill in your details to start the AI readiness assessment.')}
+                || t('Preencha os seus dados para iniciar a avaliação.', 'Fill in your details to start the assessment.'))
+              : t('Preencha os seus dados para iniciar a avaliação de maturidade.', 'Fill in your details to start the readiness assessment.')}
           </p>
         </div>
 
@@ -230,7 +230,7 @@ export default function CustomerRegister() {
             </div>
 
             <div>
-              <Label>{t('Dimensao da empresa *', 'Company size *')}</Label>
+              <Label>{t('Dimensão da empresa *', 'Company size *')}</Label>
               <Select value={form.company_size} onValueChange={(value) => setField('company_size', value)}>
                 <SelectTrigger className="mt-1">
                   <SelectValue placeholder={t('Selecionar', 'Select')} />
@@ -246,7 +246,7 @@ export default function CustomerRegister() {
             </div>
 
             <div>
-              <Label>{t('Idioma da avaliacao', 'Assessment language')}</Label>
+              <Label>{t('Idioma da avaliação', 'Assessment language')}</Label>
               <Select
                 value={form.language}
                 onValueChange={(value) => {
@@ -259,7 +259,7 @@ export default function CustomerRegister() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pt">PT Portugues</SelectItem>
+                  <SelectItem value="pt">PT Português</SelectItem>
                   <SelectItem value="en">EN English</SelectItem>
                 </SelectContent>
               </Select>
@@ -283,7 +283,7 @@ export default function CustomerRegister() {
                   <>
                     Declaro que li e autorizo o tratamento de dados pessoais de acordo com a{' '}
                     <a href="http://www.oramix.pt/politica-privacidade/" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:text-blue-600 underline">
-                      Politica de Privacidade
+                      Política de Privacidade
                     </a>{' '}
                     para fins comerciais.
                   </>
@@ -303,11 +303,11 @@ export default function CustomerRegister() {
 
           <Button type="submit" className="w-full gap-2 bg-blue-500 hover:bg-blue-600 text-white" size="lg" disabled={loading || !form.name || !form.email || !form.company || !form.role || !form.company_size || !dataConsent}>
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
-            {t('Iniciar Avaliacao', 'Start Assessment')}
+            {t('Iniciar Avaliação', 'Start Assessment')}
           </Button>
 
           <p className="text-xs text-center text-muted-foreground">
-            {t('Os seus dados sao tratados de acordo com o RGPD.', 'Your data is processed in accordance with GDPR.')}
+            {t('Os seus dados são tratados de acordo com o RGPD.', 'Your data is processed in accordance with GDPR.')}
           </p>
         </form>
       </div>

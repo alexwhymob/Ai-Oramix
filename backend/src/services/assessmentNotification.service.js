@@ -1,5 +1,6 @@
 import {
   Assessment,
+  AssessmentTemplate,
   Customer,
   NotificationTemplate,
   User
@@ -203,10 +204,15 @@ async function buildNotificationMessage({ templateKey, assessment, customer, mod
 }
 
 async function buildVariables({ assessment, customer, models, quizLink = null }) {
-  const accountManager = await resolveAccountManager({ customer, models });
+  const [accountManager, assessmentTemplate] = await Promise.all([
+    resolveAccountManager({ customer, models }),
+    assessment.assessment_template_id && models.AssessmentTemplate?.findOne
+      ? models.AssessmentTemplate.findOne({ id: assessment.assessment_template_id }).lean()
+      : null
+  ]);
   const resolvedQuizLink = quizLink || '';
   return {
-    ...buildTemplateVariables({ assessment, customer, appUrl: resolvedQuizLink }),
+    ...buildTemplateVariables({ assessment, customer, assessmentTemplate, appUrl: resolvedQuizLink }),
     quiz_link: resolvedQuizLink,
     access_expires_at: assessment.public_access_expires_at
       ? new Intl.DateTimeFormat(customer.language === 'en' ? 'en-GB' : 'pt-PT', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(assessment.public_access_expires_at))
@@ -239,32 +245,32 @@ function fallbackMessage({ templateKey, customer, variables }) {
   const isPt = customer.language !== 'en';
   if (templateKey === 'completion') {
     return {
-      subject: isPt ? `Recebemos a sua avaliacao - ${customer.company}` : `We received your assessment - ${customer.company}`,
+      subject: isPt ? `Recebemos a sua avaliação - ${customer.company}` : `We received your assessment - ${customer.company}`,
       text: isPt
-        ? `Ola ${customer.name}, recebemos a sua avaliacao. Em breve entraremos em contacto.`
+        ? `Olá ${customer.name}, recebemos a sua avaliação. Em breve entraremos em contacto.`
         : `Hello ${customer.name}, we received your assessment. We will contact you shortly.`
     };
   }
   if (templateKey === 'incomplete_reminder') {
     return {
-      subject: isPt ? `Conclua a sua avaliacao - ${customer.company}` : `Complete your assessment - ${customer.company}`,
+      subject: isPt ? `Conclua a sua avaliação - ${customer.company}` : `Complete your assessment - ${customer.company}`,
       text: isPt
-        ? `Ola ${customer.name}, pode retomar a sua avaliacao aqui: ${variables.quiz_link}`
+        ? `Olá ${customer.name}, pode retomar a sua avaliação aqui: ${variables.quiz_link}`
         : `Hello ${customer.name}, you can continue your assessment here: ${variables.quiz_link}`
     };
   }
   if (templateKey === 'assessment_started') {
     return {
-      subject: isPt ? `A sua avaliacao esta pronta para comecar - ${customer.company}` : `Your assessment is ready to start - ${customer.company}`,
+      subject: isPt ? `A sua avaliação está pronta para começar - ${customer.company}` : `Your assessment is ready to start - ${customer.company}`,
       text: isPt
-        ? `Ola ${customer.name}, pode iniciar ou retomar a sua avaliacao aqui: ${variables.quiz_link}. Este link expira em ${variables.access_expires_at}.`
+        ? `Olá ${customer.name}, pode iniciar ou retomar a sua avaliação aqui: ${variables.quiz_link}. Este link expira em ${variables.access_expires_at}.`
         : `Hello ${customer.name}, you can start or resume your assessment here: ${variables.quiz_link}. This link expires on ${variables.access_expires_at}.`
     };
   }
   return {
-    subject: isPt ? `Agendar apresentacao - ${customer.company}` : `Schedule presentation - ${customer.company}`,
+    subject: isPt ? `Agendar apresentação - ${customer.company}` : `Schedule presentation - ${customer.company}`,
     text: isPt
-      ? `O relatorio de ${customer.company} foi enviado ha 96 horas. Contacte ${customer.name} para agendar a apresentacao.`
+      ? `O relatório de ${customer.company} foi enviado há 96 horas. Contacte ${customer.name} para agendar a apresentação.`
       : `${customer.company}'s report was sent 96 hours ago. Contact ${customer.name} to schedule the presentation.`
   };
 }
@@ -272,6 +278,7 @@ function fallbackMessage({ templateKey, customer, variables }) {
 function getModels(deps) {
   return {
     Assessment: deps.Assessment || Assessment,
+    AssessmentTemplate: deps.AssessmentTemplate || AssessmentTemplate,
     Customer: deps.Customer || Customer,
     NotificationTemplate: deps.NotificationTemplate || NotificationTemplate,
     User: deps.User || User

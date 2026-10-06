@@ -316,7 +316,7 @@ export function buildDetailedAnswers({
   language
 }) {
   const answerByQuestionId = new Map(answers.map(answer => [answer.question_id, answer]));
-  const answerLabel = language === 'en' ? 'Not answered' : 'Nao respondida';
+  const answerLabel = language === 'en' ? 'Not answered' : 'Não respondida';
   const dash = '-';
 
   return pillars.map(pillar => {
@@ -358,11 +358,11 @@ export function parsePillarScores(rawPillarScores) {
 
 export function getMaturityLabel(score, language = 'pt') {
   if (score === null || score === undefined) return 'N/A';
-  if (score < 2) return language === 'en' ? 'Not Ready' : 'Nao Preparado';
+  if (score < 2) return language === 'en' ? 'Not Ready' : 'Não Preparado';
   if (score < 3) return language === 'en' ? 'Emerging' : 'Emergente';
   if (score < 3.6) return language === 'en' ? 'Developing' : 'Em Desenvolvimento';
   if (score < 4.3) return language === 'en' ? 'Ready' : 'Preparado';
-  return language === 'en' ? 'Advanced' : 'Avancado';
+  return language === 'en' ? 'Advanced' : 'Avançado';
 }
 
 function normalizeSections(sections) {
