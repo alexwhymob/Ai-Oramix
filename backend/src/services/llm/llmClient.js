@@ -1,4 +1,5 @@
 import { env } from '../../config/env.js';
+import { withSpan } from '../../telemetry/tracing.js';
 import { resolveLlmRuntimeConfig } from '../llmProviderConfig.service.js';
 import {
   generateStructuredObjectWithAnthropic,
@@ -18,8 +19,12 @@ export async function generateText(options) {
 }
 
 async function runAudited(operation, options, method) {
-  const runtime = await resolveLlmRuntimeConfig();
-  return createProviderClient(runtime)[method]({ ...options, auditOperation: operation });
+  const runtime = await withSpan('llm.resolve_config', {}, () => resolveLlmRuntimeConfig());
+  return withSpan('llm.generate', {
+    'app.llm.operation': operation,
+    'gen_ai.provider.name': runtime.LLM_PROVIDER,
+    'gen_ai.request.model': options.model || runtime.LLM_MODEL
+  }, () => createProviderClient(runtime)[method]({ ...options, auditOperation: operation }));
 }
 
 export function createProviderClient(runtimeEnv = env) {

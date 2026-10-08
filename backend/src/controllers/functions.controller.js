@@ -145,11 +145,12 @@ export async function invokeFunction(req, res, next) {
       const result = await withSpan('report.send_email', { 'app.operation': 'report_send_email' }, () => sendReport(req.body, { actor: req.user }));
       await writeAuditLog({
         req,
-        action: 'report.send',
+        action: result.skipped ? 'report.send.skipped' : 'report.send',
         entity: 'Assessment',
         entity_id: req.body?.assessmentId || null,
         metadata: {
           to: result.to,
+          reason: result.reason,
           provider: result.provider,
           messageId: result.messageId
         }

@@ -6,6 +6,7 @@ import {
   User
 } from '../models/index.js';
 import { env } from '../config/env.js';
+import { withSpan } from '../telemetry/tracing.js';
 import { sendEmail } from './email/emailClient.js';
 import { getInputAccessLink, issueInputAccess } from './quizSession.service.js';
 import {
@@ -47,6 +48,7 @@ export async function sendAssessmentCompletionEmail(assessmentId, deps = {}) {
     models,
     variables: await buildVariables({ assessment, customer, models })
   });
+  if (message.skipped) return message;
   const delivery = await getEmail(deps).sendEmail({
     to: customer.email,
     subject: message.subject,
@@ -77,6 +79,7 @@ export async function sendAssessmentStartEmail(assessmentId, accessToken, deps =
     models,
     variables: await buildVariables({ assessment, customer, models, quizLink })
   });
+  if (message.skipped) return message;
   const delivery = await deliverMessage({ to: customer.email, message, deps });
   await models.Assessment.updateOne(
     { id: assessment.id, start_email_sent_at: null },
@@ -93,6 +96,9 @@ export async function runScheduledAssessmentNotifications(deps = {}) {
 
 async function sendIncompleteAssessmentReminders(deps) {
   const models = getModels(deps);
+  if (await isNotificationDisabled(models, 'incomplete_reminder')) {
+    return { sent: 0, skipped: 0, failed: 0, reason: 'notification_disabled' };
+  }
   const cutoff = new Date(Date.now() - 24 * HOUR_MS);
   return processClaims({
     models,
@@ -125,6 +131,9 @@ async function sendIncompleteAssessmentReminders(deps) {
 
 async function sendPresentationSchedulingAlerts(deps) {
   const models = getModels(deps);
+  if (await isNotificationDisabled(models, 'presentation_scheduling')) {
+    return { sent: 0, skipped: 0, failed: 0, reason: 'notification_disabled' };
+  }
   const cutoff = new Date(Date.now() - 96 * HOUR_MS);
   return processClaims({
     models,
@@ -159,12 +168,15 @@ async function sendPresentationSchedulingAlerts(deps) {
 async function processClaims({ models, sentField, sendingField, filter, send }) {
   const result = { sent: 0, skipped: 0, failed: 0 };
   const staleClaim = new Date(Date.now() - CLAIM_TIMEOUT_MS);
+  // Each assessment is attempted at most once per run, including skips/errors.
+  const attemptedIds = [];
 
   while (true) {
     const claimedAt = new Date();
     const assessment = await models.Assessment.findOneAndUpdate(
       {
         ...filter,
+        ...(attemptedIds.length ? { id: { $nin: attemptedIds } } : {}),
         [sentField]: null,
         $or: [{ [sendingField]: null }, { [sendingField]: { $lt: staleClaim } }]
       },
@@ -173,6 +185,7 @@ async function processClaims({ models, sentField, sendingField, filter, send }) 
     ).lean();
 
     if (!assessment) break;
+    attemptedIds.push(assessment.id);
 
     try {
       const delivery = await send(assessment);
@@ -197,10 +210,31 @@ async function processClaims({ models, sentField, sendingField, filter, send }) 
 }
 
 async function buildNotificationMessage({ templateKey, assessment, customer, models, variables }) {
-  const template = await models.NotificationTemplate.findOne({ key: templateKey, is_active: true }).lean();
-  if (template) return renderNotificationTemplate(template, variables, customer.language);
+  const template = await withSpan('email.load_template', {},
+    () => models.NotificationTemplate.findOne({ key: templateKey }).lean());
+  if (template?.is_active === false) {
+    return withSpan('email.skip', {
+      'app.notification.key': templateKey,
+      'app.notification.reason': 'notification_disabled'
+    }, () => ({ skipped: true, reason: 'notification_disabled' }));
+  }
+  if (template) return withSpan('email.render_template', {},
+    () => renderNotificationTemplate(template, variables, customer.language));
 
   return fallbackMessage({ templateKey, assessment, customer, variables });
+}
+
+async function isNotificationDisabled(models, templateKey) {
+  return withSpan('email.check_enabled', { 'app.notification.key': templateKey }, async () => {
+    const template = await models.NotificationTemplate.findOne({ key: templateKey }).lean();
+    if (template?.is_active === false) {
+      await withSpan('email.skip', {
+        'app.notification.key': templateKey,
+        'app.notification.reason': 'notification_disabled'
+      }, () => undefined);
+    }
+    return template?.is_active === false;
+  });
 }
 
 async function buildVariables({ assessment, customer, models, quizLink = null }) {
@@ -231,6 +265,7 @@ async function resolveAccountManager({ customer, models }) {
 }
 
 async function deliverMessage({ to, message, deps }) {
+  if (message.skipped) return message;
   const delivery = await getEmail(deps).sendEmail({
     to,
     subject: message.subject,

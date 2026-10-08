@@ -221,7 +221,9 @@ export default function AdminReportEditor() {
     setEmailing(true);
     try {
       const res = await base44.functions.invoke('sendReport', { assessmentId: report.assessment_id });
-      if (res.data?.success) {
+      if (res.data?.skipped && res.data?.reason === 'notification_disabled') {
+        toast.info('O email não foi enviado porque o modelo de notificação está inativo.');
+      } else if (res.data?.success) {
         toast.success(`Report notification sent to ${customer?.email}`);
       } else {
         toast.error('Failed to send email: ' + (res.data?.error || 'Unknown error'));

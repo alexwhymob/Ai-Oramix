@@ -261,7 +261,9 @@ function PillarBlock({ pillar, questions, onDeletePillar, onEditPillar, onSaveQu
         <div className="p-3 space-y-2">
           {addingQ && (
             <QuestionForm
-              onSave={async form => { await onSaveQuestion(form, null, pillar.code); setAddingQ(false); }}
+              onSave={async form => {
+                if (await onSaveQuestion(form, null, pillar.code)) setAddingQ(false);
+              }}
               onCancel={() => setAddingQ(false)}
               saving={saving}
             />
@@ -273,7 +275,9 @@ function PillarBlock({ pillar, questions, onDeletePillar, onEditPillar, onSaveQu
                 <div className="p-3">
                   <QuestionForm
                     initial={question}
-                    onSave={async form => { await onSaveQuestion(form, question.id, pillar.code); setEditingQId(null); }}
+                    onSave={async form => {
+                      if (await onSaveQuestion(form, question.id, pillar.code)) setEditingQId(null);
+                    }}
                     onCancel={() => setEditingQId(null)}
                     saving={saving}
                   />
@@ -395,15 +399,24 @@ export default function QuestionManager({ initialTemplateId = 'all' }) {
 
   const handleSaveQuestion = async (form, id, pillarCode) => {
     setSaving(true);
-    if (id) {
-      await base44.entities.Question.update(id, form);
-      toast.success('Question updated');
-    } else {
-      await base44.entities.Question.create({ ...form, pillar_code: pillarCode });
-      toast.success('Question created');
+    try {
+      if (id) {
+        await base44.entities.Question.update(id, form);
+        toast.success('Pergunta atualizada');
+      } else {
+        await base44.entities.Question.create({ ...form, pillar_code: pillarCode });
+        toast.success('Pergunta criada');
+      }
+      qc.invalidateQueries({ queryKey: ['questions_all'] });
+      return true;
+    } catch (error) {
+      toast.error(error?.data?.error === 'record_not_found'
+        ? 'A pergunta não foi encontrada. Atualize a página e tente novamente.'
+        : `Não foi possível guardar a pergunta: ${error?.message || 'Erro inesperado. Tente novamente.'}`);
+      return false;
+    } finally {
+      setSaving(false);
     }
-    qc.invalidateQueries({ queryKey: ['questions_all'] });
-    setSaving(false);
   };
 
   const handleDeleteQuestion = async (id) => {

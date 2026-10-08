@@ -1,5 +1,6 @@
 import { AuditLog } from '../models/index.js';
 import mongoose from 'mongoose';
+import { withSpan } from '../telemetry/tracing.js';
 
 export async function writeAuditLog({
   req,
@@ -16,7 +17,7 @@ export async function writeAuditLog({
 
     const actor = user || req?.user || null;
 
-    await AuditLog.create({
+    await withSpan('audit.write', { 'app.operation': 'audit_write' }, () => AuditLog.create({
       user_id: actor?.id || null,
       user_email: actor?.email || null,
       user_role: actor?.role || null,
@@ -26,7 +27,7 @@ export async function writeAuditLog({
       metadata,
       ip: req?.ip || null,
       user_agent: req?.headers?.['user-agent'] || null
-    });
+    }));
   } catch (error) {
     console.warn('[auditLog] failed to write audit log:', error.message);
   }

@@ -10,6 +10,7 @@ import {
 import { sendEmail } from './email/emailClient.js';
 import { getMaturityLabel } from './reportGeneration.service.js';
 import { resolveMaturityForAssessment } from './maturity.service.js';
+import { withSpan } from '../telemetry/tracing.js';
 import {
   buildTemplateVariables,
   buildTemplateVariablesWithMaturity,
@@ -50,13 +51,13 @@ export function createSendReport(deps = {}) {
       throw error;
     }
 
-    const [customer, report, assessmentTemplate] = await Promise.all([
+    const [customer, report, assessmentTemplate] = await withSpan('report.email.load_data', {}, () => Promise.all([
       models.Customer.findOne({ id: assessment.customer_id }).lean(),
       models.Report.findOne({ assessment_id: assessmentId }).lean(),
       assessment.assessment_template_id
         ? models.AssessmentTemplate.findOne({ id: assessment.assessment_template_id }).lean()
         : null
-    ]);
+    ]));
 
     if (!customer?.email) {
       const error = new Error('Customer email not found');
@@ -79,8 +80,14 @@ export function createSendReport(deps = {}) {
       models
     });
 
-    const notificationTemplate = await models.NotificationTemplate.findOne?.({ key: 'report_ready', is_active: true })?.lean?.();
-    const message = notificationTemplate
+    const notificationTemplate = await models.NotificationTemplate.findOne?.({ key: 'report_ready' })?.lean?.();
+    if (notificationTemplate?.is_active === false) {
+      return withSpan('email.skip', {
+        'app.notification.key': 'report_ready',
+        'app.notification.reason': 'notification_disabled'
+      }, () => ({ skipped: true, reason: 'notification_disabled' }));
+    }
+    const message = await withSpan('email.render_template', {}, () => notificationTemplate
       ? renderNotificationTemplate(
         notificationTemplate,
         buildTemplateVariablesWithMaturity({
@@ -97,7 +104,7 @@ export function createSendReport(deps = {}) {
         customer,
         appUrl: payload.appUrl,
         maturityLabel: maturity.label
-      });
+      }));
     const delivery = await email.sendEmail({
       to: customer.email,
       subject: message.subject,

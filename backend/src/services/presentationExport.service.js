@@ -17,6 +17,7 @@ import { buildDetailedAnswers, getMaturityLabel, parsePillarScores } from './rep
 import { resolveMaturityForAssessment } from './maturity.service.js';
 import { archiveExport } from './objectStorage.service.js';
 import { ArchivedFile } from '../models/index.js';
+import { withSpan } from '../telemetry/tracing.js';
 
 const DEFAULT_PRESENTATION_TEMPLATE = {
   code: 'default-executive',
@@ -88,7 +89,7 @@ export function createExportPresentation(deps = {}) {
       throw error;
     }
 
-    const [customer, report, pillars, consultantNotes, assessmentTemplate, presentationTemplate] = await Promise.all([
+    const [customer, report, pillars, consultantNotes, assessmentTemplate, presentationTemplate] = await withSpan('presentation.load_data', {}, () => Promise.all([
       models.Customer.findOne({ id: assessment.customer_id }).lean(),
       models.Report.findOne({ assessment_id: assessmentId }).lean(),
       models.Pillar.find({}).sort({ order: 1 }).lean(),
@@ -97,7 +98,7 @@ export function createExportPresentation(deps = {}) {
         ? models.AssessmentTemplate.findOne({ id: assessment.assessment_template_id }).lean()
         : null,
       resolvePresentationTemplate(models.PresentationTemplate, payload.presentationTemplateId)
-    ]);
+    ]));
 
     if (!customer) {
       const error = new Error('Customer not found');
@@ -134,8 +135,8 @@ export function createExportPresentation(deps = {}) {
     pptx.lang = language === 'en' ? 'en-GB' : 'pt-PT';
     pptx.theme = buildTheme(template);
 
-    const assets = await loadPresentationAssets(template);
-    const aiNarratives = await buildPresentationNarratives({
+    const assets = await withSpan('presentation.load_assets', {}, () => loadPresentationAssets(template));
+    const aiNarratives = await withSpan('presentation.generate_narratives', {}, () => buildPresentationNarratives({
       assessment,
       assessmentTemplate,
       consultantNotes,
@@ -146,7 +147,7 @@ export function createExportPresentation(deps = {}) {
       report,
       scopedPillars,
       llm
-    });
+    }));
     const data = buildPresentationData({
       assessment,
       assessmentTemplate,
@@ -160,24 +161,29 @@ export function createExportPresentation(deps = {}) {
       scopedPillars
     });
 
-    addCoverSlide(pptx, template, data, assets);
-    if (template.include_summary) addSummarySlide(pptx, template, data);
-    if (template.include_global_score) addGlobalScoreSlide(pptx, template, data);
-    if (template.include_pillar_chart) addPillarChartSlide(pptx, template, data);
-    if (template.include_radar_chart) addRadarSlide(pptx, template, data);
-    if (template.include_quick_wins) addQuickWinsSlide(pptx, template, data);
-    if (template.include_roadmap) addRoadmapSlide(pptx, template, data);
-    if (template.include_use_cases) addUseCasesSlide(pptx, template, data);
-    if (template.include_consultant_notes) addConsultantNotesSlide(pptx, template, data);
+    await withSpan('presentation.build_slides', { 'app.pillars.count': pillarScores.length }, () => {
+      addCoverSlide(pptx, template, data, assets);
+      if (template.include_summary) addSummarySlide(pptx, template, data);
+      if (template.include_global_score) addGlobalScoreSlide(pptx, template, data);
+      if (template.include_pillar_chart) addPillarChartSlide(pptx, template, data);
+      if (template.include_radar_chart) addRadarSlide(pptx, template, data);
+      if (template.include_quick_wins) addQuickWinsSlide(pptx, template, data);
+      if (template.include_roadmap) addRoadmapSlide(pptx, template, data);
+      if (template.include_use_cases) addUseCasesSlide(pptx, template, data);
+      if (template.include_consultant_notes) addConsultantNotesSlide(pptx, template, data);
 
-    applyFooters(pptx, template);
+      applyFooters(pptx, template);
+    });
 
     const fileName = buildFileName(customer.company, language);
-    const contentBase64 = await pptx.write({ outputType: 'base64', compression: true });
+    const contentBase64 = await withSpan('presentation.serialize', {},
+      () => pptx.write({ outputType: 'base64', compression: true }));
     const content = Buffer.from(contentBase64, 'base64');
     const objectKey = `customers/${customer.id}/assessments/${assessment.id}/presentations/${Date.now()}-${fileName}`;
-    const archivedKey = await archiveExport({ key: objectKey, body: content, contentType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
-    if (archivedKey) await ArchivedFile.create({ assessment_id: assessment.id, customer_id: customer.id, object_key: archivedKey, file_name: fileName, mime_type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', size_bytes: content.length, kind: 'presentation' });
+    const archivedKey = await withSpan('presentation.archive', { 'app.file.size_bytes': content.length },
+      () => archiveExport({ key: objectKey, body: content, contentType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }));
+    if (archivedKey) await withSpan('presentation.save_archive_record', {},
+      () => ArchivedFile.create({ assessment_id: assessment.id, customer_id: customer.id, object_key: archivedKey, file_name: fileName, mime_type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', size_bytes: content.length, kind: 'presentation' }));
 
     return {
       success: true,

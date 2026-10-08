@@ -68,15 +68,23 @@ export async function bulkCreateEntities(entityName, payload) {
 }
 
 export async function updateEntity(entityName, id, payload, options = {}) {
+  return withSpan('entity.update', { 'app.entity': entityName, 'app.operation': 'update' },
+    () => runUpdateEntity(entityName, id, payload, options));
+}
+
+async function runUpdateEntity(entityName, id, payload, options) {
   const Model = resolveEntity(entityName);
   const previousRecord = entityName === 'Pillar'
     ? await Model.findOne(mergeFilters({ id }, options.accessFilter)).lean()
     : null;
-  const record = await Model.findOneAndUpdate(
+  const record = await withSpan('entity.update.database', {
+    'db.operation.name': 'findOneAndUpdate',
+    'db.collection.name': entityName
+  }, () => Model.findOneAndUpdate(
     mergeFilters({ id }, options.accessFilter),
     payload,
     { returnDocument: 'after', runValidators: true }
-  );
+  ));
 
   if (!record) {
     const error = new Error(`${entityName} ${id} not found`);
@@ -85,7 +93,8 @@ export async function updateEntity(entityName, id, payload, options = {}) {
     throw error;
   }
 
-  await syncEntitySideEffects(entityName, previousRecord, record.toJSON());
+  await withSpan('entity.update.side_effects', { 'app.entity': entityName },
+    () => syncEntitySideEffects(entityName, previousRecord, record.toJSON()));
   return sanitizeEntityRecord(entityName, record.toJSON());
 }
 

@@ -1,4 +1,6 @@
 import { env } from '../../config/env.js';
+import { readFile } from 'node:fs/promises';
+import { withSpan } from '../../telemetry/tracing.js';
 import { sendEmailWithResend } from './resend.provider.js';
 
 export async function sendEmail(options) {
@@ -34,10 +36,29 @@ function createResendClient(runtimeEnv) {
   }
 
   return {
-    sendEmail: (options) => sendEmailWithResend({
-      apiKey: runtimeEnv.RESEND_API_KEY,
-      from: runtimeEnv.EMAIL_FROM,
-      ...options
-    })
+    sendEmail: async (options) => {
+      const attachments = [...(options.attachments || [])];
+      if (options.html?.includes('cid:oramix-email-divider') &&
+          !attachments.some(attachment => attachment.content_id === 'oramix-email-divider')) {
+        const image = await withSpan('email.load_inline_image', {},
+          () => readFile(new URL('../../assets/email-divider.png', import.meta.url)));
+        attachments.push({
+          filename: 'email-divider.png',
+          content: image.toString('base64'),
+          content_type: 'image/png',
+          content_id: 'oramix-email-divider'
+        });
+      }
+      return withSpan('email.deliver', {
+        'app.email.provider': 'resend',
+        'app.email.attachments.count': attachments.length,
+        'app.email.html': Boolean(options.html)
+      }, () => sendEmailWithResend({
+        apiKey: runtimeEnv.RESEND_API_KEY,
+        from: runtimeEnv.EMAIL_FROM,
+        ...options,
+        attachments
+      }));
+    }
   };
 }

@@ -18,7 +18,7 @@ describe('report email service', () => {
 
     expect(message.subject).toContain('Oramix');
     expect(message.text).toContain('Score Global: 3.40/5.0');
-    expect(message.text).toContain('Nivel de Maturidade: Em Desenvolvimento');
+    expect(message.text).toContain('Nível de Maturidade: Em Desenvolvimento');
   });
 
   it('requires an authenticated admin or account manager', async () => {

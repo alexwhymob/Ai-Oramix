@@ -6,7 +6,8 @@ export async function sendEmailWithResend({
   to,
   subject,
   text,
-  html = null
+  html = null,
+  attachments = []
 }) {
   const response = await fetch(RESEND_EMAILS_URL, {
     method: 'POST',
@@ -19,7 +20,8 @@ export async function sendEmailWithResend({
       to,
       subject,
       text,
-      ...(html ? { html } : {})
+      ...(html ? { html } : {}),
+      ...(attachments.length ? { attachments } : {})
     })
   });
 

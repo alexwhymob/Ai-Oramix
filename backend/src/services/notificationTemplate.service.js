@@ -165,7 +165,8 @@ export function renderNotificationTemplate(template, variables = {}, language = 
 }
 
 export function buildEmailHtml(bodyHtml, language = 'pt') {
-  const subtitle = language === 'pt' ? 'Diagnóstico de Maturidade em IA' : 'AI Maturity Assessment';
+  const dividerUrl = 'cid:oramix-email-divider';
+  const subtitle = language === 'pt' ? 'Diagnóstico de Maturidade' : 'Maturity Assessment';
 
   return `<!DOCTYPE html>
 <html lang="${language === 'en' ? 'en' : 'pt'}">
@@ -178,25 +179,25 @@ export function buildEmailHtml(bodyHtml, language = 'pt') {
     <table width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f5;padding:24px 0;">
       <tr><td align="center">
         <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
-          <tr><td colspan="2" bgcolor="#005096" style="padding:32px 40px;text-align:center;">
+          <tr><td colspan="2" bgcolor="#172C6C" style="background-color:#172C6C;padding:32px 40px;text-align:center;">
             <div style="font-size:22px;font-weight:bold;color:#ffffff;">Oramix Assessment Platform</div>
             <div style="font-size:13px;color:#ffffff;opacity:0.9;margin-top:4px;">${subtitle}</div>
           </td></tr>
           <tr><td colspan="2" style="padding:36px 40px;color:#2c3e50;font-size:13px;line-height:1.6;">${bodyHtml}</td></tr>
-          <tr><td colspan="2"><img src="https://content.app-us1.com/cdn-cgi/image/fit=scale-down,format=auto,onerror=redirect,width=650,dpr=2/kLEJ7/2024/01/24/c0eba879-a05b-457e-b933-d9834bb7dcf7.png?r=56239036" width="600" style="width:600px;max-width:100%;display:block;outline:none;border:0" alt="Oramix" /></td></tr>
+          <tr><td colspan="2"><img src="${dividerUrl}" width="600" style="width:600px;max-width:100%;height:auto;display:block;outline:none;border:0" alt="" /></td></tr>
           <tr>
             <td style="line-height:1.1;vertical-align:top;width:300px;padding:16px 20px;">
               <div style="line-height:1.2;font-size:12px;color:rgb(64,64,64);">
                 <span><a href="tel:+351214239345">+351 214 239 345</a></span><br />
-                <span><a href="mailto:marketing@oramix.pt" style="color:rgb(4,95,180);">marketing@oramix.pt</a></span><br />
-                <span><a href="https://www.oramix.pt" style="color:rgb(4,95,180);">www.oramix.pt</a></span>
+                <span><a href="mailto:marketing@oramix.pt" style="color:#0000EE;text-decoration:underline;">marketing@oramix.pt</a></span><br />
+                <span><a href="https://www.oramix.pt" style="color:#0000EE;text-decoration:underline;">www.oramix.pt</a></span>
               </div>
             </td>
             <td align="right" style="line-height:1.1;vertical-align:top;width:300px;padding:16px 20px;">
               <a href="https://www.oramix.pt"><img src="https://content.app-us1.com/cdn-cgi/image/fit=scale-down,format=auto,onerror=redirect,width=650,dpr=2/kLEJ7/2021/11/24/1fff96ef-c815-4fa9-8607-5e661074d02a.png?r=1922683658" alt="Oramix" width="121" style="width:121px;max-width:100%;display:block;outline:none;border:0;margin-right:10px" /></a>
             </td>
           </tr>
-          <tr style="background-color:rgb(0,85,147);"><td colspan="2" style="padding:12px 20px;text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:10px;color:#fff;line-height:1.4;">
+          <tr style="background-color:#172C6C;"><td colspan="2" bgcolor="#172C6C" style="background-color:#172C6C;padding:12px 20px;text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:10px;color:#fff;line-height:1.4;">
             <strong>Oramix - Sistemas de Informação, SA</strong><span style="color:rgb(255,153,0);">&nbsp;|&nbsp;</span><a href="https://www.oramix.pt/politica-privacidade/" style="color:#fff;"><u>Política de Privacidade</u></a>
             <div style="margin-top:10px;">Recebeu este email porque está registado na base de dados da Oramix. Os seus dados foram-nos fornecidos no âmbito da relação comercial estabelecida ou de comunicações prévias de marketing. De acordo com o RGPD, pode exercer os seus direitos através de <a href="mailto:rgpd@oramix.pt" style="color:#fff;"><u>rgpd@oramix.pt</u></a>.</div>
           </td></tr>

@@ -11,6 +11,7 @@ import {
 } from '../models/index.js';
 import { generateStructuredObject } from './llm/llmClient.js';
 import { resolveMaturityForAssessment } from './maturity.service.js';
+import { withSpan } from '../telemetry/tracing.js';
 
 const DEFAULT_SECTIONS = [
   'section_1',
@@ -81,7 +82,8 @@ export function createGenerateReport(deps = {}) {
     const language = normalizeLanguage(payload.language);
     const selectedSections = normalizeSections(payload.sections);
 
-    const assessment = await models.Assessment.findOne({ id: assessmentId }).lean();
+    const assessment = await withSpan('report.load_assessment', {},
+      () => models.Assessment.findOne({ id: assessmentId }).lean());
     if (!assessment) {
       const error = new Error('Assessment not found');
       error.code = 'not_found';
@@ -97,7 +99,7 @@ export function createGenerateReport(deps = {}) {
     }
 
     const assessmentType = assessment.assessment_type || 'main';
-    const [customer, pillars, allQuestions, answers, existingReport, activeReportTemplate, assessmentTemplate] = await Promise.all([
+    const [customer, pillars, allQuestions, answers, existingReport, activeReportTemplate, assessmentTemplate] = await withSpan('report.load_data', {}, () => Promise.all([
       models.Customer.findOne({ id: assessment.customer_id }).lean(),
       models.Pillar.find({ assessment_type: assessmentType }).sort({ order: 1 }).lean(),
       models.Question.find({}).sort({ order: 1 }).lean(),
@@ -107,9 +109,9 @@ export function createGenerateReport(deps = {}) {
       assessment.assessment_template_id
         ? models.AssessmentTemplate.findOne({ id: assessment.assessment_template_id }).lean()
         : null
-    ]);
+    ]));
     const templateSections = activeReportTemplate
-      ? await models.ReportSection.find({ report_template_id: activeReportTemplate.id }).sort({ order: 1 }).lean()
+      ? await withSpan('report.load_sections', {}, () => models.ReportSection.find({ report_template_id: activeReportTemplate.id }).sort({ order: 1 }).lean())
       : [];
 
     const scopedPillars = scopePillarsForAssessment(pillars, assessment);
@@ -119,17 +121,21 @@ export function createGenerateReport(deps = {}) {
     if (existingReport) {
       existingReport.status = 'generating';
       existingReport.language = language;
-      await existingReport.save();
+      await withSpan('report.mark_generating', {}, () => existingReport.save());
     }
 
-    const maturity = await resolveMaturityForAssessment({
+    const maturity = await withSpan('report.resolve_maturity', {}, () => resolveMaturityForAssessment({
       assessment,
       assessmentTemplate,
       language,
       models
-    });
+    }));
 
-    const context = buildReportContext({
+    const context = await withSpan('report.build_context', {
+      'app.questions.count': questions.length,
+      'app.answers.count': answers.length,
+      'app.pillars.count': scopedPillars.length
+    }, () => buildReportContext({
       assessment,
       maturityLabel: maturity.label,
       customer: customer || {},
@@ -137,7 +143,7 @@ export function createGenerateReport(deps = {}) {
       questions,
       answers,
       language
-    });
+    }));
 
     const langLabel = language === 'en' ? 'English' : 'Portuguese (European Portuguese)';
     const sectionDefinitions = buildSectionDefinitions(templateSections);
@@ -170,9 +176,9 @@ export function createGenerateReport(deps = {}) {
     let report;
     if (existingReport) {
       Object.assign(existingReport, reportData);
-      report = await existingReport.save();
+      report = await withSpan('report.save', { 'app.operation': 'update' }, () => existingReport.save());
     } else {
-      report = await models.Report.create(reportData);
+      report = await withSpan('report.save', { 'app.operation': 'create' }, () => models.Report.create(reportData));
     }
 
     return {
@@ -230,12 +236,16 @@ async function generateSectionGroup({
     context
   ].join('\n');
 
-  return llm.generateStructuredObject({
+  return withSpan('report.generate_section_group', {
+    'app.report.group': sectionIndex,
+    'app.report.sections.count': filtered.length,
+    'app.language': language
+  }, () => llm.generateStructuredObject({
     schemaName: `oramix_report_group_${sectionIndex}`,
     schema,
     systemPrompt,
     userPrompt
-  });
+  }));
 }
 
 export function buildSectionSchema(sectionKeys, sectionDefinitions = SECTION_DESCRIPTIONS) {

@@ -214,6 +214,20 @@ ssh -L 16686:127.0.0.1:16686 utilizador@IP_DA_VPS
 
 Depois abrir `http://localhost:16686`. As metricas Prometheus continuam em `http://127.0.0.1:9464/metrics`. Para desligar traces, definir `OTEL_ENABLED=false`, recriar o backend e parar os servicos opcionais com `docker compose --profile telemetry -f docker-compose.prod.yml stop otel-collector jaeger clickhouse`.
 
+### Identificar etapas lentas nos traces
+
+Selecionar no Jaeger o serviço definido por `OTEL_SERVICE_NAME`, executar a operação na aplicação e abrir o novo trace. A linha temporal inclui os seguintes spans de negócio, além dos spans automáticos de HTTP, Express e Mongoose:
+
+- `entity.update`, `entity.update.database` e `entity.update.side_effects`: gravação de registos e operações associadas.
+- `audit.write`: gravação da auditoria.
+- `report.load_*`, `report.resolve_maturity`, `report.build_context` e `report.save`: preparação e gravação de relatórios.
+- `report.generate_section_group`: geração de cada grupo de secções; os grupos continuam a executar em paralelo.
+- `llm.resolve_config` e `llm.generate`: resolução da configuração e chamada ao fornecedor de IA, com fornecedor e modelo nos atributos.
+- `email.load_template`, `email.render_template`, `email.load_inline_image` e `email.deliver`: preparação e entrega do email ao fornecedor.
+- `presentation.load_data`, `presentation.load_assets`, `presentation.generate_narratives`, `presentation.build_slides`, `presentation.serialize` e `presentation.archive`: criação e arquivo da apresentação.
+
+Comparar a duração e a sobreposição das etapas para localizar o gargalo. A duração de um span pai inclui os seus filhos; somar estas durações duplicaria tempo. `email.deliver` mede a chamada ao fornecedor, não o tempo até à receção na caixa de correio. Os novos atributos não incluem prompts, respostas da avaliação ou conteúdo dos emails. Os erros usam o tratamento de exceções já existente no helper de tracing.
+
 Depois de configurar DNS e HTTPS, validar `/api/health` pelo dominio, login, MFA dos administradores, envio de e-mail, geracao de relatorio e o percurso completo de avaliacao e acesso a resultados. Usar um remetente Resend do dominio verificado. Manter uma instancia backend: o scheduler atual executa dentro do backend e nao coordena entre varias instancias.
 
 ## Docker
