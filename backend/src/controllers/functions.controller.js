@@ -34,12 +34,31 @@ export async function invokeFunction(req, res, next) {
 
     if (functionName === 'deleteCustomerCascade') {
       assertFunctionAccess({ functionName, user: req.user });
-      const result = await deleteCustomerCascade(req.body || {});
+      const payload = req.body || {};
+      let result;
+      try {
+        result = await deleteCustomerCascade(payload);
+      } catch (error) {
+        await writeAuditLog({
+          req,
+          action: 'customer.delete_cascade_failed',
+          entity: 'Customer',
+          entity_id: payload.customerId || null,
+          metadata: {
+            reason: typeof payload.reason === 'string' ? payload.reason.trim().slice(0, 500) : null,
+            stage: error.cascadeFailure?.stage || 'unknown',
+            completed: error.cascadeFailure?.completed || [],
+            errorCode: error.code || null,
+            errorMessage: String(error.message || 'Unknown error').slice(0, 300)
+          }
+        });
+        throw error;
+      }
       await writeAuditLog({
         req,
         action: 'customer.delete_cascade',
         entity: 'Customer',
-        entity_id: req.body.customerId,
+        entity_id: payload.customerId,
         metadata: { reason: result.reason, deleted: result.deleted }
       });
       res.json({ success: true, deleted: result.deleted });

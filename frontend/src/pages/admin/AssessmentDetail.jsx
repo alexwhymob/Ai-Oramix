@@ -78,6 +78,24 @@ export default function AdminAssessmentDetail() {
     }
     return available.filter((pillar) => !pillar.assessment_template_id);
   }, [pillars, assessment?.assessment_template_id]);
+  const assessmentPillars = useMemo(() => {
+    if (assessment?.assessment_type !== 'sub_assessment') return mainPillars;
+
+    const subPillars = pillars.filter((pillar) => pillar.assessment_type === 'sub_assessment');
+    let scoreCodes = [];
+    try {
+      scoreCodes = JSON.parse(assessment?.pillar_scores || '[]').map((score) => score.code);
+    } catch {
+      scoreCodes = [];
+    }
+    if (scoreCodes.length) return subPillars.filter((pillar) => scoreCodes.includes(pillar.code));
+    if (assessment?.assessment_template_id) {
+      return subPillars.filter((pillar) => pillar.assessment_template_id === assessment.assessment_template_id);
+    }
+    return subPillars.filter((pillar) => !pillar.assessment_template_id);
+  }, [assessment, mainPillars, pillars]);
+  const assessmentPillarCodes = useMemo(() => new Set(assessmentPillars.map((pillar) => pillar.code)), [assessmentPillars]);
+  const assessmentNotes = useMemo(() => notes.filter((note) => assessmentPillarCodes.has(note.pillar_code)), [notes, assessmentPillarCodes]);
   const mainQuestions = useMemo(() => {
     const pillarCodes = new Set(mainPillars.map((pillar) => pillar.code));
     return allQuestions.filter((question) => pillarCodes.has(question.pillar_code));
@@ -164,7 +182,7 @@ export default function AdminAssessmentDetail() {
     if (!noteForm.pillar_code) return;
     setGeneratingField(field);
     try {
-      const pillar = pillars.find((item) => item.code === noteForm.pillar_code);
+      const pillar = assessmentPillars.find((item) => item.code === noteForm.pillar_code);
       const ps = pillarScores.find((item) => item.code === noteForm.pillar_code);
       const pillarAnswers = answers.filter((answer) => answer.pillar_code === noteForm.pillar_code);
       const pillarQs = allQuestions.filter((question) => question.pillar_code === noteForm.pillar_code);
@@ -486,7 +504,7 @@ export default function AdminAssessmentDetail() {
                 <label className="text-xs text-white/40 mb-1 block">Pillar</label>
                 <Select value={noteForm.pillar_code} onValueChange={(value) => setNoteForm((prev) => ({ ...prev, pillar_code: value }))}>
                   <SelectTrigger className="bg-[#152233] border-white/10 text-white h-8 text-xs"><SelectValue placeholder="Select pillar" /></SelectTrigger>
-                  <SelectContent>{pillars.map((pillar) => <SelectItem key={pillar.code} value={pillar.code}>{pillar.name_pt}</SelectItem>)}</SelectContent>
+                  <SelectContent>{assessmentPillars.map((pillar) => <SelectItem key={pillar.code} value={pillar.code}>{pillar.name_pt}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div>
@@ -525,7 +543,7 @@ export default function AdminAssessmentDetail() {
         )}
 
         <div className="divide-y divide-white/5">
-          {notes.map((note) => {
+          {assessmentNotes.map((note) => {
             const pillar = pillars.find((item) => item.code === note.pillar_code);
             return (
               <div key={note.id} className="px-5 py-4 flex gap-4">
@@ -543,7 +561,7 @@ export default function AdminAssessmentDetail() {
               </div>
             );
           })}
-          {notes.length === 0 && <div className="px-5 py-6 text-center text-white/25 text-sm">No notes yet. Add observations and gap analysis above.</div>}
+          {assessmentNotes.length === 0 && <div className="px-5 py-6 text-center text-white/25 text-sm">No notes yet. Add observations and gap analysis above.</div>}
         </div>
       </div>
     </div>

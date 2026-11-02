@@ -1,55 +1,69 @@
-import mongoose from 'mongoose';
 import { Assessment, AssessmentAnswer, ConsultantNote, Customer, Report } from '../models/index.js';
 
 const MIN_REASON_LENGTH = 10;
 const MAX_REASON_LENGTH = 500;
 
 export async function deleteCustomerCascade({ customerId, confirmation, reason }) {
-  validateDeletionRequest({ customerId, confirmation, reason });
-
-  const session = await mongoose.startSession();
+  let stage = 'validation';
+  const completed = [];
   try {
-    let deleted;
-    await session.withTransaction(async () => {
-      const customer = await Customer.findOne({ id: customerId }).session(session).lean();
-      if (!customer) throwNotFound();
-      if (confirmation.trim() !== customer.company) throwConfirmationMismatch();
+    validateDeletionRequest({ customerId, confirmation, reason });
 
-      const directAssessments = await Assessment.find({ customer_id: customerId }).session(session).select('id').lean();
-      const directIds = directAssessments.map((assessment) => assessment.id);
-      const linkedSubAssessments = directIds.length
-        ? await Assessment.find({ parent_assessment_id: { $in: directIds } }).session(session).select('id').lean()
-        : [];
-      const assessmentIds = [...new Set([...directIds, ...linkedSubAssessments.map((assessment) => assessment.id)])];
+    stage = 'customer_lookup';
+    const customer = await Customer.findOne({ id: customerId }).lean();
+    if (!customer) throwNotFound();
+    if (confirmation.trim() !== customer.company) throwConfirmationMismatch();
 
-      const filter = assessmentIds.length ? { assessment_id: { $in: assessmentIds } } : null;
-      const [reports, answers, notes] = await Promise.all([
-        filter ? Report.countDocuments(filter).session(session) : 0,
-        filter ? AssessmentAnswer.countDocuments(filter).session(session) : 0,
-        filter ? ConsultantNote.countDocuments(filter).session(session) : 0
-      ]);
+    stage = 'assessment_lookup';
+    const directAssessments = await Assessment.find({ customer_id: customerId }).select('id').lean();
+    const directIds = directAssessments.map((assessment) => assessment.id);
+    const linkedSubAssessments = directIds.length
+      ? await Assessment.find({ parent_assessment_id: { $in: directIds } }).select('id').lean()
+      : [];
+    const assessmentIds = [...new Set([...directIds, ...linkedSubAssessments.map((assessment) => assessment.id)])];
 
-      if (filter) {
-        await Promise.all([
-          Report.deleteMany(filter).session(session),
-          AssessmentAnswer.deleteMany(filter).session(session),
-          ConsultantNote.deleteMany(filter).session(session),
-          Assessment.deleteMany({ id: { $in: assessmentIds } }).session(session)
-        ]);
-      }
-      await Customer.deleteOne({ id: customerId }).session(session);
+    const filter = assessmentIds.length ? { assessment_id: { $in: assessmentIds } } : null;
+    stage = 'related_record_count';
+    const [reports, answers, notes] = await Promise.all([
+      filter ? Report.countDocuments(filter) : 0,
+      filter ? AssessmentAnswer.countDocuments(filter) : 0,
+      filter ? ConsultantNote.countDocuments(filter) : 0
+    ]);
 
-      deleted = {
-        customer: 1,
+    // Standalone MongoDB servers do not support multi-document transactions.
+    // Delete dependent records first and the customer last, so a failure leaves
+    // the customer available for an idempotent retry of the cascade.
+    if (filter) {
+      stage = 'reports_delete';
+      await Report.deleteMany(filter);
+      completed.push('reports');
+      stage = 'answers_delete';
+      await AssessmentAnswer.deleteMany(filter);
+      completed.push('answers');
+      stage = 'consultant_notes_delete';
+      await ConsultantNote.deleteMany(filter);
+      completed.push('consultantNotes');
+      stage = 'assessments_delete';
+      await Assessment.deleteMany({ id: { $in: assessmentIds } });
+      completed.push('assessments');
+    }
+    stage = 'customer_delete';
+    const customerDeletion = await Customer.deleteOne({ id: customerId });
+    completed.push('customer');
+
+    return {
+      deleted: {
+        customer: customerDeletion.deletedCount,
         assessments: assessmentIds.length,
         reports,
         answers,
         consultantNotes: notes
-      };
-    });
-    return { deleted, reason: reason.trim() };
-  } finally {
-    await session.endSession();
+      },
+      reason: reason.trim()
+    };
+  } catch (error) {
+    error.cascadeFailure = { stage, completed };
+    throw error;
   }
 }
 

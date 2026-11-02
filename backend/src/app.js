@@ -29,12 +29,12 @@ export function createApp() {
   app.use(httpMetricsMiddleware);
 
   app.use('/api', healthRouter);
-  app.use('/api/auth', createRateLimiter({ max: 30 }));
+  app.use('/api/auth', createRateLimiter({ max: 60 }));
   app.use('/api/auth', authRouter);
   app.use('/api/audit-logs', auditLogsRouter);
   app.use('/api/functions', functionsRouter);
   app.use('/api/integrations', integrationsRouter);
-  app.use('/api/users', createRateLimiter({ max: 30 }));
+  app.use('/api/users', createRateLimiter({ max: 60 }));
   app.use('/api/users', usersRouter);
   app.use('/api/notifications', notificationsRouter);
   app.use('/api/entities', optionalAuthMiddleware);

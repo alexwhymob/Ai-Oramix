@@ -118,7 +118,7 @@ Pontos a melhorar em fases futuras:
 
 - O registo publico ignora qualquer `role` enviado pelo cliente e cria sempre `account_manager`.
 - Roles privilegiadas devem ser criadas por convite admin ou script operacional.
-- Rotas de auth e convite possuem rate limit em memoria.
+- Rotas de `/api/auth` e `/api/users` permitem 60 requisicoes por IP e por rota a cada 15 minutos. O contador usa Redis quando configurado e memoria local como fallback.
 - O backend remove `X-Powered-By` e adiciona headers basicos de seguranca.
 - O rate limiter nao confia em `X-Forwarded-For` por defeito. `TRUST_PROXY=true` deve ser usado apenas quando o backend recebe trafego atraves de um reverse proxy controlado.
 - `/api/auth/me` exige um access token valido atraves do middleware de autenticacao.

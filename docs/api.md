@@ -193,7 +193,7 @@ Se o consentimento estiver ausente, a API retorna `422 data_consent_required`.
 
 ### Eliminacao em cascata de cliente
 
-`deleteCustomerCascade` e uma operacao destrutiva exclusiva de `admin`. O payload exige `customerId`, `confirmation` com o nome exato da empresa e `reason` entre 10 e 500 caracteres. A operacao e atomica: remove cliente, avaliacoes, respostas, relatorios e notas de consultor ou reverte tudo se ocorrer uma falha. Os logs de auditoria sao preservados e recebem a acao `customer.delete_cascade` com a justificacao e contagens removidas.
+`deleteCustomerCascade` e uma operacao destrutiva exclusiva de `admin`. O payload exige `customerId`, `confirmation` com o nome exato da empresa e `reason` entre 10 e 500 caracteres. A remocao nao usa transacao para funcionar tambem em MongoDB standalone: apaga primeiro relatorios, respostas, notas e avaliacoes, e remove o cliente por ultimo. Se uma etapa falhar, podem restar dados parcialmente removidos; o cliente permanece para permitir repetir a operacao. A auditoria registra sucesso em `customer.delete_cascade` ou falha em `customer.delete_cascade_failed`, incluindo etapa, erro e etapas ja concluidas. Os logs de auditoria sao preservados.
 
 `generateReport` agora:
 
