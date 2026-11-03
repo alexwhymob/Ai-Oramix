@@ -18,11 +18,12 @@ export function createUsersClient() {
       method: 'POST',
       body: JSON.stringify({ justification })
     }),
+    testAiProviderModel: (payload) => apiRequest('/users/ai-provider-model-test', { method: 'POST', body: JSON.stringify(payload) }),
     getAiProviderConfig: () => apiRequest('/users/ai-provider-config'),
     updateAiProviderConfig: (payload) => apiRequest('/users/ai-provider-config', {
       method: 'PUT',
       body: JSON.stringify(payload)
     }),
-    listAiProviderModels: (provider) => apiRequest(`/users/ai-provider-models?provider=${encodeURIComponent(provider)}`)
+    listAiProviderModels: (provider, apiKey = '') => apiRequest('/users/ai-provider-models', { method: 'POST', body: JSON.stringify({ provider, apiKey }) })
   };
 }

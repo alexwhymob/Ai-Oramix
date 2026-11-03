@@ -2,19 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 import { env } from '../config/env.js';
 import { LlmProviderConfig } from '../models/index.js';
 
-export const SUPPORTED_LLM_MODELS = {
-  openai: [
-    { id: 'gpt-5.4', label: 'GPT-5.4' },
-    { id: 'gpt-5.4-mini', label: 'GPT-5.4 Mini' },
-    { id: 'gpt-4.1', label: 'GPT-4.1' },
-    { id: 'gpt-4.1-mini', label: 'GPT-4.1 Mini' }
-  ],
-  anthropic: [
-    { id: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4' },
-    { id: 'claude-opus-4-20250514', label: 'Claude Opus 4' },
-    { id: 'claude-3-5-haiku-20241022', label: 'Claude 3.5 Haiku' }
-  ]
-};
+const DEFAULT_MODELS = { openai: 'gpt-5.4', anthropic: 'claude-sonnet-4-20250514' };
 
 const DEFAULT_CONFIG_KEY = 'default';
 
@@ -44,8 +32,7 @@ export async function getLlmProviderAdminConfig() {
       ...item,
       has_api_key: hasProviderApiKey(item.value, storedConfig),
       api_key_masked: maskApiKey(resolveProviderApiKey(item.value, storedConfig))
-    })),
-    models: listSupportedModels(provider)
+    }))
   };
 }
 
@@ -84,9 +71,67 @@ export function listSupportedProviders() {
   ];
 }
 
-export function listSupportedModels(provider) {
-  const normalizedProvider = normalizeProvider(provider || 'openai');
-  return SUPPORTED_LLM_MODELS[normalizedProvider] || [];
+export async function resolveModelTestConfig({ provider, model, apiKey = '' } = {}) {
+  const normalizedProvider = normalizeProvider(provider);
+  if (typeof model !== 'string' || !model.trim()) throw modelError('Select a model to test.', 400, 'missing_ai_model');
+  const selectedModel = resolveModel(normalizedProvider, model);
+  if (typeof apiKey !== 'string' || apiKey.length > 4096) throw modelError('Invalid API key', 400, 'invalid_ai_key');
+  const stored = apiKey.trim() ? null : await LlmProviderConfig.findOne({ key: DEFAULT_CONFIG_KEY }).lean();
+  const key = apiKey.trim() || resolveProviderApiKey(normalizedProvider, stored);
+  if (!key) throw modelError('Configure an API key to test the model.', 400, 'missing_ai_key');
+  return {
+    LLM_PROVIDER: normalizedProvider,
+    LLM_MODEL: selectedModel,
+    OPENAI_API_KEY: normalizedProvider === 'openai' ? key : '',
+    ANTHROPIC_API_KEY: normalizedProvider === 'anthropic' ? key : ''
+  };
+}
+
+export async function listProviderModels(provider, apiKeyOverride = '', options = {}) {
+  const normalizedProvider = normalizeProvider(provider);
+  if (typeof apiKeyOverride !== 'string' || apiKeyOverride.length > 4096) throw modelError('Invalid API key', 400, 'invalid_ai_key');
+  const storedConfig = apiKeyOverride.trim() ? null : await LlmProviderConfig.findOne({ key: DEFAULT_CONFIG_KEY }).lean();
+  const apiKey = apiKeyOverride.trim() || resolveProviderApiKey(normalizedProvider, storedConfig);
+  if (!apiKey) throw modelError('Configure an API key to load models.', 400, 'missing_ai_key');
+  const fetcher = options.fetch || fetch;
+  const models = [];
+  let afterId;
+  const seenCursors = new Set();
+  do {
+    const url = new URL(normalizedProvider === 'openai' ? 'https://api.openai.com/v1/models' : 'https://api.anthropic.com/v1/models');
+    if (normalizedProvider === 'anthropic') {
+      url.searchParams.set('limit', '1000');
+      if (afterId) url.searchParams.set('after_id', afterId);
+    }
+    const headers = normalizedProvider === 'openai'
+      ? { Authorization: `Bearer ${apiKey}` }
+      : { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' };
+    let response;
+    try { response = await fetcher(url.toString(), { headers, signal: AbortSignal.timeout(15000) }); }
+    catch { throw modelError('Unable to contact the AI provider. Please retry.', 502, 'ai_models_unavailable'); }
+    if (!response.ok) {
+      const message = response.status === 401 || response.status === 403
+        ? 'The provider rejected the API key or its permissions.'
+        : `The provider could not list models (HTTP ${response.status}).`;
+      throw modelError(message, 502, 'ai_models_unavailable');
+    }
+    let data;
+    try { data = await response.json(); } catch { throw modelError('The provider returned an invalid model list.', 502, 'ai_models_unavailable'); }
+    if (!Array.isArray(data?.data)) throw modelError('The provider returned an invalid model list.', 502, 'ai_models_unavailable');
+    for (const item of data.data) {
+      if (typeof item.id === 'string' && item.id) models.push({ id: item.id, label: item.display_name || item.id });
+    }
+    if (normalizedProvider !== 'anthropic' || !data.has_more) break;
+    const cursor = data.last_id;
+    if (typeof cursor !== 'string' || !cursor || seenCursors.has(cursor)) throw modelError('The provider returned an invalid model list.', 502, 'ai_models_unavailable');
+    seenCursors.add(cursor);
+    afterId = cursor;
+  } while (true);
+  return [...new Map(models.map((item) => [item.id, item])).values()];
+}
+
+function modelError(message, status, code) {
+  return Object.assign(new Error(message), { status, code });
 }
 
 function resolveProviderApiKey(provider, storedConfig) {
@@ -120,13 +165,11 @@ function normalizeProvider(provider) {
 }
 
 function resolveModel(provider, model) {
-  const models = listSupportedModels(provider);
-  const resolved = models.find((item) => item.id === model);
-  if (resolved) {
-    return resolved.id;
+  if (model == null || model === '') return DEFAULT_MODELS[provider];
+  if (typeof model !== 'string' || !model.trim() || model.length > 256 || /[\r\n]/.test(model)) {
+    throw modelError('Invalid AI model identifier', 400, 'invalid_ai_model');
   }
-
-  return models[0]?.id || model;
+  return model.trim();
 }
 
 function maskApiKey(apiKey) {

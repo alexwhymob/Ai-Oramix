@@ -145,7 +145,16 @@ export async function unlockUserLogin(userId) {
 export { getLoginProtectionStatus };
 
 export async function getUserFromToken(token) {
-  const payload = verifyAuthToken(token);
+  let payload;
+  try {
+    payload = verifyAuthToken(token);
+  } catch (error) {
+    if (error.name === 'TokenExpiredError' || error.name === 'JsonWebTokenError' || error.name === 'NotBeforeError') {
+      throw createSessionError('Authentication token is invalid or expired', 'invalid_token', 401);
+    }
+    throw error;
+  }
+  if (payload.type) throw createSessionError('Invalid access token', 'invalid_token', 401);
   const user = await User.findOne({ id: payload.sub }).select(AUTH_USER_FIELDS);
 
   if (!user) {
@@ -508,7 +517,7 @@ function createSessionError(message, code, status) {
   return error;
 }
 
-function sanitizeUser(user) {
+export function sanitizeUser(user) {
   const jsonUser = user.toJSON ? user.toJSON() : { ...user };
   delete jsonUser.password_hash;
   delete jsonUser.reset_password_token_hash;

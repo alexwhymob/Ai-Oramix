@@ -67,11 +67,11 @@ describe('report generation service', () => {
   });
 
   it('maps maturity labels consistently by language', () => {
-    expect(getMaturityLabel(1.8, 'pt')).toBe('Nao Preparado');
+    expect(getMaturityLabel(1.8, 'pt')).toBe('Não Preparado');
     expect(getMaturityLabel(4.5, 'en')).toBe('Advanced');
   });
 
-  it('allows admins to generate a report through injected dependencies', async () => {
+  it.each(['admin', 'ai_consultant'])('allows %s to generate a report through injected dependencies', async (role) => {
     const saveMock = vi.fn().mockResolvedValue({ id: 'report-1' });
     const reportDocument = { id: 'report-1', save: saveMock };
     const generateReport = createGenerateReport({
@@ -152,7 +152,7 @@ describe('report generation service', () => {
 
     const result = await generateReport(
       { assessmentId: 'assessment-1', sections: ['section_1'] },
-      { actor: { id: 'user-1', role: 'admin' } }
+      { actor: { id: 'user-1', role } }
     );
 
     expect(result).toEqual({

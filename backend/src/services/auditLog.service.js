@@ -24,7 +24,7 @@ export async function writeAuditLog({
       action,
       entity,
       entity_id,
-      metadata,
+      metadata: req?.adminUser ? { ...metadata, impersonated_by_id: req.adminUser.id, impersonated_by_email: req.adminUser.email } : metadata,
       ip: req?.ip || null,
       user_agent: req?.headers?.['user-agent'] || null
     }));

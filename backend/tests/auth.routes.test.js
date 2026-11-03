@@ -17,7 +17,9 @@ describe('auth routes', () => {
       .expect(200);
 
     expect(response.body.success).toBe(true);
-    expect(response.headers['set-cookie']).toHaveLength(2);
+    for (const name of ['oramix_access_token', 'oramix_refresh_token', 'oramix_impersonation']) {
+      expect(response.headers['set-cookie'].some((cookie) => cookie.startsWith(`${name}=`) && cookie.includes('Max-Age=0'))).toBe(true);
+    }
     expect(response.headers['set-cookie'].every((cookie) => !cookie.includes('; Secure'))).toBe(true);
   });
 

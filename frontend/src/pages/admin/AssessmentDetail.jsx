@@ -8,14 +8,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import { base44 } from '@/api/base44Client';
 import ScoreBadge from '@/components/ScoreBadge';
-import { useCurrentUser } from '@/lib/useCurrentUser';
 import AssessmentRadar from '@/components/AssessmentRadar';
 import PillarScoreCard from '@/components/PillarScoreCard';
 import SubAssessmentSummary from '@/components/SubAssessmentSummary';
 
 export default function AdminAssessmentDetail() {
   const { id } = useParams();
-  const { isAiConsultant } = useCurrentUser();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [expandedPillar, setExpandedPillar] = useState(null);
@@ -242,7 +240,7 @@ export default function AdminAssessmentDetail() {
           </div>
         </div>
         <div className="flex gap-2 flex-wrap">
-          {report && !isAiConsultant && (
+          {report && (
             <Link to={`/admin/report/${report.id}`}>
               <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10 gap-1.5">
                 <FileText className="w-3.5 h-3.5" /> View Report

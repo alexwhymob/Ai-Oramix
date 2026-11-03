@@ -14,6 +14,8 @@ export function createAuthClient() {
       method: 'POST',
       body: JSON.stringify({ challenge_token, code })
     }),
+    impersonate: (user_id) => apiRequest('/auth/impersonate', { method: 'POST', body: JSON.stringify({ user_id }) }),
+    stopImpersonation: () => apiRequest('/auth/impersonate/stop', { method: 'POST' }),
     setupMfa: () => apiRequest('/auth/mfa/setup'),
     confirmMfa: (secret, code) => apiRequest('/auth/mfa/confirm', {
       method: 'POST',

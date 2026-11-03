@@ -1,3 +1,5 @@
+import { startImpersonation } from '../services/impersonation.service.js';
+import { setImpersonationCookie, clearImpersonationCookie } from '../services/authCookies.service.js';
 import {
   loginUser,
   logoutUser,
@@ -196,4 +198,21 @@ function sendSessionResponse(res, result, status = 200) {
     refreshToken: result.refresh_token
   });
   res.status(status).json({ user: result.user });
+}
+
+export async function impersonate(req, res, next) {
+  try {
+    const result = await startImpersonation(req.user, req.body?.user_id);
+    await writeAuditLog({ req, action: 'auth.impersonation_started', entity: 'User', entity_id: result.target.id });
+    setImpersonationCookie(res, result.token);
+    res.json({ success: true });
+  } catch (error) { next(error); }
+}
+
+export async function stopImpersonation(req, res, next) {
+  try {
+    await writeAuditLog({ req, action: 'auth.impersonation_stopped', entity: 'User', entity_id: req.user.id });
+    clearImpersonationCookie(res);
+    res.json({ success: true });
+  } catch (error) { next(error); }
 }

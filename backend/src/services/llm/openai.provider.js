@@ -8,11 +8,12 @@ export async function generateStructuredObjectWithOpenAI({
   schema,
   systemPrompt,
   userPrompt,
-  temperature = 0.4, auditOperation = 'structured_generation'
+  temperature = 0.4, auditOperation = 'structured_generation', signal
 }) {
   const startedAt = performance.now();
   const response = await fetch(OPENAI_RESPONSES_URL, {
     method: 'POST',
+    signal,
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json'
@@ -64,11 +65,12 @@ export async function generateTextWithOpenAI({
   model,
   prompt,
   systemPrompt = null,
-  temperature = 0.7, auditOperation = 'text_generation'
+  temperature = 0.7, auditOperation = 'text_generation', signal
 }) {
   const startedAt = performance.now();
   const response = await fetch(OPENAI_RESPONSES_URL, {
     method: 'POST',
+    signal,
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json'

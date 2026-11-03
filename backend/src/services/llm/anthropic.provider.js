@@ -9,11 +9,12 @@ export async function generateStructuredObjectWithAnthropic({
   schema,
   systemPrompt,
   userPrompt,
-  temperature = 0.3, auditOperation = 'structured_generation'
+  temperature = 0.3, auditOperation = 'structured_generation', signal
 }) {
   const startedAt = performance.now();
   const response = await fetch(ANTHROPIC_MESSAGES_URL, {
     method: 'POST',
+    signal,
     headers: {
       'x-api-key': apiKey,
       'anthropic-version': ANTHROPIC_API_VERSION,
@@ -70,11 +71,12 @@ export async function generateTextWithAnthropic({
   model,
   prompt,
   systemPrompt = null,
-  temperature = 0.7, auditOperation = 'text_generation'
+  temperature = 0.7, auditOperation = 'text_generation', signal
 }) {
   const startedAt = performance.now();
   const response = await fetch(ANTHROPIC_MESSAGES_URL, {
     method: 'POST',
+    signal,
     headers: {
       'x-api-key': apiKey,
       'anthropic-version': ANTHROPIC_API_VERSION,

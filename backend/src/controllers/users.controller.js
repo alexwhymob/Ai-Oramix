@@ -1,8 +1,9 @@
+import { testLlmModel } from '../services/llmModelTest.service.js';
 import { inviteUser, unlockUserLogin, updateInternalUser } from '../services/auth.service.js';
 import { writeAuditLog } from '../services/auditLog.service.js';
 import {
   getLlmProviderAdminConfig,
-  listSupportedModels,
+  listProviderModels,
   saveLlmProviderAdminConfig
 } from '../services/llmProviderConfig.service.js';
 
@@ -123,10 +124,20 @@ export async function updateAiProviderConfig(req, res, next) {
 
 export async function listAiProviderModels(req, res, next) {
   try {
-    const provider = req.query.provider;
-    const models = listSupportedModels(provider);
+    const provider = req.body?.provider || req.query.provider;
+    const models = await listProviderModels(provider, req.body?.apiKey || '');
+    res.set('Cache-Control', 'no-store');
     res.json({ provider, models });
   } catch (error) {
     next(error);
   }
+}
+
+export async function testAiProviderModel(req, res, next) {
+  try {
+    const result = await testLlmModel(req.body || {});
+    await writeAuditLog({ req, action: 'llm_provider_config.model_tested', entity: 'LlmProviderConfig', metadata: { provider: result.provider, model: result.model, text_success: result.text.success, structured_success: result.structured.success } });
+    res.set('Cache-Control', 'no-store');
+    res.json(result);
+  } catch (error) { next(error); }
 }

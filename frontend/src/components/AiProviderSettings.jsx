@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bot, KeyRound, Loader2, Save } from 'lucide-react';
+import { Bot, KeyRound, Loader2, RefreshCw, Save } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,37 +18,78 @@ export default function AiProviderSettings() {
   const qc = useQueryClient();
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState(null);
+  const [testError, setTestError] = useState('');
+  const testId = useRef(0);
+  const [models, setModels] = useState([]);
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [modelError, setModelError] = useState('');
+  const requestId = useRef(0);
 
   const { data: config, isLoading: loadingConfig } = useQuery({
     queryKey: ['ai-provider-config'],
     queryFn: () => base44.users.getAiProviderConfig()
   });
 
-  const { data: modelResponse, isLoading: loadingModels } = useQuery({
-    queryKey: ['ai-provider-models', form.provider],
-    queryFn: () => base44.users.listAiProviderModels(form.provider),
-    enabled: Boolean(form.provider)
-  });
-
   useEffect(() => {
     if (!config) return;
-    setForm({
-      provider: config.provider || 'openai',
-      model: config.model || '',
-      apiKey: ''
-    });
+    setForm({ provider: config.provider || 'openai', model: config.model || '', apiKey: '' });
   }, [config]);
 
+  const loadModels = async (provider, apiKey = '') => {
+    const id = ++requestId.current;
+    setLoadingModels(true);
+    setModelError('');
+    setModels([]);
+    try {
+      const result = await base44.users.listAiProviderModels(provider, apiKey);
+      if (id === requestId.current) setModels(result.models || []);
+    } catch (error) {
+      if (id === requestId.current) setModelError(error.message || 'Could not load models.');
+    } finally {
+      if (id === requestId.current) setLoadingModels(false);
+    }
+  };
+
   useEffect(() => {
-    const models = modelResponse?.models || [];
-    if (!models.length) return;
-    if (models.some((model) => model.id === form.model)) return;
-    setForm((prev) => ({ ...prev, model: models[0].id }));
-  }, [modelResponse, form.model]);
+    if (!config) return undefined;
+    if (config.providers?.find((item) => item.value === form.provider)?.has_api_key) {
+      loadModels(form.provider);
+    } else {
+      requestId.current += 1;
+      setModels([]);
+      setLoadingModels(false);
+      setModelError('Enter an API key and load the available models.');
+    }
+    return () => { requestId.current += 1; };
+  }, [config, form.provider]);
 
   const selectedProviderMeta = useMemo(() => {
     return config?.providers?.find((provider) => provider.value === form.provider) || null;
   }, [config?.providers, form.provider]);
+
+  useEffect(() => {
+    testId.current += 1;
+    setTestResult(null);
+    setTestError('');
+    setTesting(false);
+  }, [form.provider, form.model, form.apiKey]);
+
+  const handleTest = async () => {
+    const id = ++testId.current;
+    setTesting(true);
+    setTestResult(null);
+    setTestError('');
+    try {
+      const result = await base44.users.testAiProviderModel(form);
+      if (id === testId.current) setTestResult(result);
+    } catch (error) {
+      if (id === testId.current) setTestError(error.message || 'Could not test the model.');
+    } finally {
+      if (id === testId.current) setTesting(false);
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -57,7 +98,9 @@ export default function AiProviderSettings() {
       toast.success('AI provider configuration saved');
       setForm((prev) => ({ ...prev, apiKey: '' }));
       qc.invalidateQueries({ queryKey: ['ai-provider-config'] });
-      qc.invalidateQueries({ queryKey: ['ai-provider-models', form.provider] });
+
+    } catch (error) {
+      toast.error(error.message || 'Could not save configuration');
     } finally {
       setSaving(false);
     }
@@ -110,7 +153,7 @@ export default function AiProviderSettings() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <Label className="text-white/70">Provider</Label>
-            <Select value={form.provider} onValueChange={(value) => setForm((prev) => ({ ...prev, provider: value, model: '' }))}>
+            <Select value={form.provider} onValueChange={(value) => setForm((prev) => ({ ...prev, provider: value, model: '', apiKey: '' }))}>
               <SelectTrigger className="mt-1 bg-[#0D1B2A] border-white/10 text-white">
                 <SelectValue />
               </SelectTrigger>
@@ -129,11 +172,16 @@ export default function AiProviderSettings() {
                 <SelectValue placeholder={loadingModels ? 'Loading models...' : 'Select a model'} />
               </SelectTrigger>
               <SelectContent>
-                {(modelResponse?.models || []).map((model) => (
+                {form.model && !models.some((model) => model.id === form.model) && (
+                  <SelectItem value={form.model}>{form.model} (current selection)</SelectItem>
+                )}
+                {models.map((model) => (
                   <SelectItem key={model.id} value={model.id}>{model.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            {modelError && <p className="mt-2 text-xs text-amber-300">{modelError}</p>}
+            {!loadingModels && !modelError && models.length === 0 && <p className="mt-2 text-xs text-white/50">No models returned by the provider.</p>}
           </div>
         </div>
 
@@ -142,7 +190,7 @@ export default function AiProviderSettings() {
           <Input
             type="password"
             value={form.apiKey}
-            onChange={(event) => setForm((prev) => ({ ...prev, apiKey: event.target.value }))}
+            onChange={(event) => { requestId.current += 1; setLoadingModels(false); setModels([]); setModelError('Load models using this key before selecting one.'); setForm((prev) => ({ ...prev, apiKey: event.target.value })); }}
             placeholder={selectedProviderMeta?.has_api_key ? `Stored key: ${selectedProviderMeta.api_key_masked}` : 'Paste the API key for this provider'}
             className="mt-1 bg-[#0D1B2A] border-white/10 text-white placeholder:text-white/30"
           />
@@ -150,16 +198,36 @@ export default function AiProviderSettings() {
             <KeyRound className="w-3.5 h-3.5" />
             Leave this blank to keep the currently stored key.
           </div>
+          <Button type="button" variant="outline" size="sm" className="mt-3 gap-2" disabled={loadingModels} onClick={() => loadModels(form.provider, form.apiKey)}>
+            {loadingModels ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+            Load models
+          </Button>
         </div>
 
         <div className="rounded-lg border border-white/10 bg-[#0D1B2A] px-3 py-3 text-xs text-white/50">
-          The selected provider and model will be used by the platform AI services. Stored keys are masked after save for security.
+          Models are loaded from the provider for the selected API key. Availability does not guarantee compatibility with every AI feature. Stored keys are masked after save.
+        </div>
+
+        <div className="rounded-lg border border-white/10 bg-[#0D1B2A] px-3 py-3 text-xs text-white/60 space-y-2" aria-live="polite">
+          <div>Test the selected model with a short text request and a report-style JSON request. Provider usage charges may apply.</div>
+          <Button type="button" variant="outline" size="sm" onClick={handleTest} disabled={testing || saving || !form.provider || !form.model} className="gap-2">
+            {testing && <Loader2 className="w-4 h-4 animate-spin" />}
+            {testing ? 'Testing model...' : 'Test model'}
+          </Button>
+          {testError && <p className="text-red-300">{testError}</p>}
+          {testResult && (
+            <div className="space-y-1">
+              <p>Text: <span className={testResult.text.success ? 'text-green-300' : 'text-red-300'}>{testResult.text.success ? 'Passed' : `Failed - ${testResult.text.message}`}</span></p>
+              <p>Report JSON: <span className={testResult.structured.success ? 'text-green-300' : 'text-red-300'}>{testResult.structured.success ? 'Passed' : `Failed - ${testResult.structured.message}`}</span></p>
+              <p className="text-white/40">This checks basic compatibility; it does not guarantee the quality of a complete report.</p>
+            </div>
+          )}
         </div>
 
         <div className="flex justify-end">
           <Button
             onClick={handleSave}
-            disabled={saving || !form.provider || !form.model}
+            disabled={saving || testing || !form.provider || !form.model}
             className="bg-blue-500 hover:bg-blue-600 text-white gap-2"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}

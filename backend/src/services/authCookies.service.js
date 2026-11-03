@@ -1,6 +1,7 @@
 import { env } from '../config/env.js';
 
 export const ACCESS_COOKIE_NAME = 'oramix_access_token';
+export const IMPERSONATION_COOKIE_NAME = 'oramix_impersonation';
 export const REFRESH_COOKIE_NAME = 'oramix_refresh_token';
 
 const ACCESS_MAX_AGE_SECONDS = 15 * 60;
@@ -35,7 +36,8 @@ export function setAuthCookies(response, { accessToken, refreshToken }) {
 export function clearAuthCookies(response) {
   response.setHeader('Set-Cookie', [
     serializeCookie(ACCESS_COOKIE_NAME, '', 0),
-    serializeCookie(REFRESH_COOKIE_NAME, '', 0)
+    serializeCookie(REFRESH_COOKIE_NAME, '', 0),
+    serializeCookie(IMPERSONATION_COOKIE_NAME, '', 0)
   ]);
 }
 
@@ -58,4 +60,12 @@ const attributes = [
   }
 
   return attributes.join('; ');
+}
+
+export function setImpersonationCookie(response, token) {
+  response.append('Set-Cookie', serializeCookie(IMPERSONATION_COOKIE_NAME, token, 30 * 24 * 60 * 60));
+}
+
+export function clearImpersonationCookie(response) {
+  response.append('Set-Cookie', serializeCookie(IMPERSONATION_COOKIE_NAME, '', 0));
 }

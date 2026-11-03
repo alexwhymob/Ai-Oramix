@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { Activity, Bot, Check, Code2, Edit2, HelpCircle, KeyRound, Loader2, Mail, Power, Shield, UserPlus, Users } from 'lucide-react';
+import { Activity, Bot, Check, Code2, Edit2, HelpCircle, KeyRound, Loader2, Mail, Power, Shield, UserPlus, Users, UserRoundCheck } from 'lucide-react';
 import AiAuditManager from '@/components/AiAuditManager';
 import QuestionManager from '@/components/QuestionManager';
 import NotificationManager from '@/components/NotificationManager';
@@ -75,6 +75,17 @@ export default function AdminConfiguration() {
       </div>
     );
   }
+
+  const handleImpersonate = async (user) => {
+    setSavingId(user.id);
+    try {
+      await base44.auth.impersonate(user.id);
+      window.location.href = '/admin';
+    } catch (error) {
+      toast.error(error.message || 'Could not start temporary access');
+      setSavingId(null);
+    }
+  };
 
   const handleInvite = async () => {
     if (!inviteEmail) return;
@@ -295,6 +306,11 @@ export default function AdminConfiguration() {
 
                       <div className="flex items-center gap-2">
                         {savingId === user.id && <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-400" />}
+                        {!isSelf && user.active !== false && user.role !== 'admin' && (
+                          <Button variant="ghost" size="icon" onClick={() => handleImpersonate(user)} disabled={!!savingId} className="text-white/60 hover:text-blue-300" title="Access as this user for 30 minutes">
+                            <UserRoundCheck className="w-4 h-4" />
+                          </Button>
+                        )}
                         <Button variant="ghost" size="icon" onClick={() => openEditUser(user)} className="text-white/60 hover:text-white" title="Edit user">
                           <Edit2 className="w-4 h-4" />
                         </Button>

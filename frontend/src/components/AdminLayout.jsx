@@ -6,6 +6,8 @@ import { base44 } from '@/api/base44Client';
 export default function AdminLayout() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [temporaryAccessError, setTemporaryAccessError] = useState(false);
+  const [returning, setReturning] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
@@ -19,11 +21,36 @@ export default function AdminLayout() {
       }
       setLoading(false);
     }).
-    catch(() => {
-      base44.auth.redirectToLogin('/admin');
+    catch((error) => {
+      if (error.data?.error === 'impersonation_invalid') setTemporaryAccessError(true);
+      else base44.auth.redirectToLogin('/admin');
       setLoading(false);
     });
   }, []);
+
+  useEffect(() => {
+    if (!user?.impersonation?.expires_at) return undefined;
+    const delay = Math.max(0, new Date(user.impersonation.expires_at).getTime() - Date.now());
+    const timer = setTimeout(() => setTemporaryAccessError(true), delay);
+    return () => clearTimeout(timer);
+  }, [user]);
+
+  const returnToAdmin = async () => {
+    setReturning(true);
+    try {
+      await base44.auth.stopImpersonation();
+      window.location.href = '/admin';
+    } catch {
+      setReturning(false);
+    }
+  };
+
+  if (temporaryAccessError) return (
+    <div className="min-h-screen bg-[#0D1B2A] flex flex-col items-center justify-center gap-4 text-white">
+      <p>Temporary access has expired or is no longer available.</p>
+      <button disabled={returning} onClick={returnToAdmin} className="rounded bg-blue-600 px-4 py-2">Return to admin</button>
+    </div>
+  );
 
   if (loading) return (
     <div className="min-h-screen bg-[#0D1B2A] flex items-center justify-center">
@@ -80,6 +107,12 @@ export default function AdminLayout() {
         </nav>
 
         <div className="p-4 border-t border-white/10">
+          {user.impersonation && (
+            <div className="mb-3 rounded bg-amber-500/15 p-2 text-xs text-amber-200">
+              Temporary access until {new Date(user.impersonation.expires_at).toLocaleTimeString()}
+              <button onClick={returnToAdmin} disabled={returning} className="mt-2 block underline">Return to admin</button>
+            </div>
+          )}
           <div className="text-xs text-white/40 truncate">{user.full_name || user.email}</div>
           <div className="text-[10px] text-blue-400/70 mb-2 capitalize">{user.role?.replace('_', ' ')}</div>
           <button

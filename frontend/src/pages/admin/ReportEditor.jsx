@@ -25,7 +25,7 @@ export default function AdminReportEditor() {
   const { id } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { isAiConsultant } = useCurrentUser();
+  const { isAiConsultant, isAdmin } = useCurrentUser();
   const [regenerating, setRegenerating] = useState(false);
   const [emailing, setEmailing] = useState(false);
   const [reportLang, setReportLang] = useState('pt');
@@ -50,7 +50,8 @@ export default function AdminReportEditor() {
   const { data: subAssessments = [] } = useQuery({ queryKey: ['sub_assessments_r', report?.assessment_id], queryFn: () => base44.entities.Assessment.filter({ parent_assessment_id: report.assessment_id }), enabled: !!report?.assessment_id });
   const { data: presentationTemplates = [] } = useQuery({
     queryKey: ['presentation_templates_active'],
-    queryFn: () => base44.entities.PresentationTemplate.filter({ active: true }, 'sort_order')
+    queryFn: () => base44.entities.PresentationTemplate.filter({ active: true }, 'sort_order'),
+    enabled: isAdmin
   });
   const selectedSubAssessment = subAssessments.find((item) => item.id === selectedSubAssessmentId) || null;
   const subAssessment = selectedSubAssessment || subAssessments.find((item) => item.status === 'completed') || subAssessments[0] || null;

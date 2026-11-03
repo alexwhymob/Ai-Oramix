@@ -43,7 +43,7 @@ export async function apiRequest(path, options = {}, canRefresh = true) {
 }
 
 function handleAuthFailure(status, path) {
-  if (![401, 403].includes(status)) {
+  if (status !== 401) {
     return;
   }
 
@@ -85,8 +85,7 @@ function isAuthRoute(path) {
     '/auth/forgot-password',
     '/auth/reset-password',
     '/auth/logout',
-    '/auth/refresh',
-    '/auth/me'
+    '/auth/refresh'
   ].some((authPath) => path.startsWith(authPath));
 }
 
