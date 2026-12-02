@@ -1,9 +1,11 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
+import { useLocation } from 'react-router-dom';
 
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
+  const { pathname } = useLocation();
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
@@ -14,14 +16,19 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     checkAppState();
-  }, []);
+  }, [pathname]);
 
   const checkAppState = async () => {
     setIsLoadingPublicSettings(false);
     setAppPublicSettings(null);
     setAuthError(null);
 
-    await checkUserAuth();
+    // Public pages do not need an account session. Recheck when entering admin.
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+      await checkUserAuth();
+    } else {
+      setIsLoadingAuth(false);
+    }
   };
 
   const checkUserAuth = async () => {
