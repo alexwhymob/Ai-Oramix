@@ -47,7 +47,7 @@ function handleAuthFailure(status, path) {
     return;
   }
 
-    if (isAuthRoute(path) || isPublicScreen()) {
+  if (isAuthRoute(path) || isPublicScreen()) {
     return;
   }
 
@@ -90,9 +90,10 @@ function isAuthRoute(path) {
 }
 
 function isPublicScreen() {
-  return ['/login', '/forgot-password', '/reset-password', '/register', '/quiz/', '/sub-quiz/', '/complete/', '/sub-complete/'].some((route) =>
-    window.location.pathname.startsWith(route)
-  );
+  // Only /admin and its child routes require login (see App.jsx).
+  // Public routes include /, assessment slugs, and /quiz without a token.
+  const { pathname } = window.location;
+  return pathname !== '/admin' && !pathname.startsWith('/admin/');
 }
 
 async function parseResponse(response) {
