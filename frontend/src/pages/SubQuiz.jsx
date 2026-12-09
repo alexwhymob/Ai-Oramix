@@ -33,15 +33,10 @@ export default function SubQuiz() {
 
   const { data: allPillars = [] } = useQuery({
     queryKey: ['sub_pillars', subTemplateId],
-    queryFn: () => base44.entities.Pillar.list('order'),
+    queryFn: () => base44.entities.Pillar.filterAll({ assessment_template_id: subTemplateId }, 'order'),
     enabled: !!subTemplateId,
   });
 
-  const { data: allQuestions = [] } = useQuery({
-    queryKey: ['all_questions', subTemplateId],
-    queryFn: () => base44.entities.Question.list('order'),
-    enabled: !!subTemplateId,
-  });
   const { data: assessmentTemplate } = useQuery({
     queryKey: ['assessment-template', subTemplateId],
     queryFn: () => base44.entities.AssessmentTemplate.get(subTemplateId),
@@ -52,6 +47,13 @@ export default function SubQuiz() {
     if (!subTemplateId) return [];
     return allPillars.filter((pillar) => pillar.assessment_template_id === subTemplateId);
   }, [allPillars, subTemplateId]);
+  const { data: allQuestions = [] } = useQuery({
+    queryKey: ['sub-questions', subTemplateId, pillars.map(pillar => pillar.code)],
+    queryFn: async () => (await Promise.all(
+      pillars.map(pillar => base44.entities.Question.filterAll({ pillar_code: pillar.code }, 'order'))
+    )).flat(),
+    enabled: pillars.length > 0,
+  });
   const questions = useMemo(() => {
     const pillarCodes = new Set(pillars.map((pillar) => pillar.code));
     return allQuestions.filter((question) => pillarCodes.has(question.pillar_code));

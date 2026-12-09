@@ -70,7 +70,7 @@ function parseSkip(rawSkip) {
 }
 
 function parseSort(rawSort) {
-  if (!rawSort) return {};
+  if (!rawSort) return { _id: 1 };
 
   const field = String(rawSort);
   const direction = field.startsWith('-') ? -1 : 1;
@@ -83,5 +83,5 @@ function parseSort(rawSort) {
     throw error;
   }
 
-  return { [fieldName]: direction };
+  return fieldName === '_id' ? { _id: direction } : { [fieldName]: direction, _id: 1 };
 }

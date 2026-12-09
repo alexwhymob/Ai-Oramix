@@ -54,8 +54,11 @@ export default function Quiz() {
   }, [allPillars, templateId]);
 
   const { data: rawQuestions = [] } = useQuery({
-    queryKey: ['questions'],
-    queryFn: () => base44.entities.Question.list('order'),
+    queryKey: ['quiz-questions', pillars.map(pillar => pillar.code)],
+    queryFn: async () => (await Promise.all(
+      pillars.map(pillar => base44.entities.Question.filterAll({ pillar_code: pillar.code }, 'order'))
+    )).flat(),
+    enabled: !loadingSession && !sessionError && pillars.length > 0,
   });
   const { data: assessmentTemplate } = useQuery({
     queryKey: ['assessment-template', templateId],

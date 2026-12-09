@@ -14,7 +14,7 @@ describe('parseEntityQuery', () => {
       filter: { status: 'completed' },
       limit: 25,
       skip: 10,
-      sort: { completed_at: -1 }
+      sort: { completed_at: -1, _id: 1 }
     });
   });
 

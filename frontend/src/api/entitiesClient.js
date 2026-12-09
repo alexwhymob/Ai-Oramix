@@ -29,6 +29,7 @@ export function createEntitiesClient() {
 function createEntityClient(entityName) {
   return {
     list: (sortBy, limit) => listEntity(entityName, { sortBy, limit }),
+    filterAll: (query, sortBy) => listAllEntities(entityName, query, sortBy),
     filter: (query, sortBy, limit) => listEntity(entityName, { query, sortBy, limit }),
     get: (id) => apiRequest(`/entities/${entityName}/${encodeURIComponent(id)}`),
     create: (data) => apiRequest(`/entities/${entityName}`, {
@@ -49,7 +50,18 @@ function createEntityClient(entityName) {
   };
 }
 
-function listEntity(entityName, { query, sortBy, limit } = {}) {
+async function listAllEntities(entityName, query, sortBy) {
+  const pageSize = 100;
+  const records = [];
+  let page;
+  do {
+    page = await listEntity(entityName, { query, sortBy, limit: pageSize, skip: records.length });
+    records.push(...page);
+  } while (page.length === pageSize);
+  return records;
+}
+
+function listEntity(entityName, { query, sortBy, limit, skip } = {}) {
   const searchParams = new URLSearchParams();
 
   if (query && Object.keys(query).length > 0) {
@@ -60,6 +72,9 @@ function listEntity(entityName, { query, sortBy, limit } = {}) {
   }
   if (limit) {
     searchParams.set('limit', String(limit));
+  }
+  if (skip) {
+    searchParams.set('skip', String(skip));
   }
 
   const queryString = searchParams.toString();
