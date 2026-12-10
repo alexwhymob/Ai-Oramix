@@ -9,6 +9,9 @@ import { notifyAssessmentSubmitted } from '../services/pushNotification.service.
 import { sendAssessmentCompletionEmail, sendAssessmentStartEmail } from '../services/assessmentNotification.service.js';
 import { parseResultAccess, setResultAccessCookie } from '../services/publicAssessmentAccess.service.js';
 import { deleteCustomerCascade } from '../services/customerDeletion.service.js';
+import { listCustomerPage } from '../services/customerList.service.js';
+import { listManagementPage } from '../services/managementPage.service.js';
+import { getDashboard } from '../services/dashboard.service.js';
 import { withSpan } from '../telemetry/tracing.js';
 
 const AUDIT_ACTIONS = {
@@ -31,6 +34,19 @@ const AUDIT_ACTIONS = {
 export async function invokeFunction(req, res, next) {
   try {
     const { functionName } = req.params;
+
+    if (functionName === 'listCustomerPage') {
+      res.json(await listCustomerPage({ ...(req.body || {}), user: req.user }));
+      return;
+    }
+    if (functionName === 'listManagementPage') {
+      res.json(await listManagementPage({ ...(req.body || {}), user: req.user }));
+      return;
+    }
+    if (functionName === 'getDashboard') {
+      res.json(await getDashboard({ ...(req.body || {}), user: req.user }));
+      return;
+    }
 
     if (functionName === 'deleteCustomerCascade') {
       assertFunctionAccess({ functionName, user: req.user });

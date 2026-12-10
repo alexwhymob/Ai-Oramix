@@ -2,19 +2,18 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Activity, Bot, ChevronDown, Loader2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import Pagination from '@/components/Pagination';
 
 export default function AiAuditManager() {
   const [expandedId, setExpandedId] = useState(null);
-  const { data: records = [], isLoading, isError, error } = useQuery({
-    queryKey: ['llm-audit-logs'],
-    queryFn: () => base44.entities.LlmAuditLog.list('-created_date', 100)
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: ['llm-audit-logs', page, pageSize],
+    queryFn: () => base44.functions.invoke('listManagementPage', { kind: 'aiAudit', page, pageSize }).then(result => result.data)
   });
-  const totals = records.reduce((value, item) => ({
-    calls: value.calls + 1,
-    errors: value.errors + (item.status === 'error' ? 1 : 0),
-    duration: value.duration + (item.duration_ms || 0),
-    cost: value.cost + (item.estimated_cost_usd || 0)
-  }), { calls: 0, errors: 0, duration: 0, cost: 0 });
+  const records = data?.records || [];
+  const totals = data?.summary || { calls: 0, errors: 0, duration: 0, cost: 0 };
 
   if (isLoading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-blue-400" /></div>;
   if (isError) return <div className="bg-red-500/10 border border-red-400/30 rounded-xl p-5 text-sm text-red-200">Unable to load the AI audit records: {error.message}</div>;
@@ -30,6 +29,7 @@ export default function AiAuditManager() {
       {records.map((item) => <AuditRecord key={item.id} item={item} expanded={expandedId === item.id} onToggle={() => setExpandedId(expandedId === item.id ? null : item.id)} />)}
       {!records.length && <div className="p-8 text-center text-sm text-white/35">No AI calls recorded yet.</div>}
     </div>
+    <Pagination page={page} pageSize={pageSize} total={data?.total || 0} onPageChange={setPage} onPageSizeChange={size => { setPageSize(size); setPage(1); }} />
   </div>;
 }
 

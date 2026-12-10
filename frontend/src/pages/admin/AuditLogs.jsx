@@ -1,38 +1,25 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Activity, Loader2, Search, ShieldAlert } from 'lucide-react';
-import { apiRequest } from '@/api/apiClient';
+import { base44 } from '@/api/base44Client';
+import Pagination from '@/components/Pagination';
 import { useCurrentUser } from '@/lib/useCurrentUser';
 
 export default function AdminAuditLogs() {
   const { isAdmin, isAiConsultant } = useCurrentUser();
   const [search, setSearch] = useState('');
   const [actionFilter, setActionFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
-  const { data: logs = [], isLoading } = useQuery({
-    queryKey: ['audit_logs'],
-    queryFn: () => apiRequest('/audit-logs?limit=200&sort_by=-created_date'),
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['audit_logs', page, pageSize, search, actionFilter],
+    queryFn: () => base44.functions.invoke('listManagementPage', { kind: 'audit', page, pageSize, search, action: actionFilter }).then(result => result.data),
     enabled: isAdmin || isAiConsultant
   });
 
-  const filteredLogs = useMemo(() => {
-    return logs.filter(log => {
-      const matchesAction = actionFilter === 'all' || log.action === actionFilter;
-      const text = [
-        log.action,
-        log.entity,
-        log.entity_id,
-        log.user_email,
-        JSON.stringify(log.metadata || {})
-      ].join(' ').toLowerCase();
-      const matchesSearch = !search || text.includes(search.toLowerCase());
-      return matchesAction && matchesSearch;
-    });
-  }, [actionFilter, logs, search]);
-
-  const actions = useMemo(() => {
-    return Array.from(new Set(logs.map(log => log.action).filter(Boolean))).sort();
-  }, [logs]);
+  const filteredLogs = data?.records || [];
+  const actions = (data?.actions || []).filter(Boolean).sort();
 
   if (!isAdmin && !isAiConsultant) {
     return (
@@ -64,14 +51,14 @@ export default function AdminAuditLogs() {
           <Search className="w-4 h-4 text-white/30 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by action, user, entity, or metadata..."
+            onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+            placeholder="Search by action, user, entity or metadata..."
             className="w-full bg-[#0D1B2A] border border-white/10 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-blue-500/50"
           />
         </div>
         <select
           value={actionFilter}
-          onChange={(event) => setActionFilter(event.target.value)}
+          onChange={(event) => { setActionFilter(event.target.value); setPage(1); }}
           className="bg-[#0D1B2A] border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500/50"
         >
           <option value="all">All actions</option>
@@ -85,7 +72,7 @@ export default function AdminAuditLogs() {
         <div className="px-5 py-4 border-b border-white/10 flex items-center gap-2">
           <Activity className="w-4 h-4 text-white/60" />
           <h2 className="text-sm font-semibold text-white">Recent Activity</h2>
-          <span className="text-xs text-white/30 ml-1">{filteredLogs.length} records</span>
+          <span className="text-xs text-white/30 ml-1">{data?.total || 0} records</span>
         </div>
 
         {isLoading ? (
@@ -123,11 +110,12 @@ export default function AdminAuditLogs() {
             ))}
 
             {filteredLogs.length === 0 && (
-              <div className="px-5 py-8 text-center text-white/30 text-sm">No audit records match the current filters.</div>
+              <div className="px-5 py-8 text-center text-white/30 text-sm">{isError ? 'Unable to load audit records.' : 'No audit records match the current filters.'}</div>
             )}
           </div>
         )}
       </div>
+      <Pagination page={page} pageSize={pageSize} total={data?.total || 0} onPageChange={setPage} onPageSizeChange={size => { setPageSize(size); setPage(1); }} />
     </div>
   );
 }

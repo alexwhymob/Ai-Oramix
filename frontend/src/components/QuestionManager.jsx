@@ -4,6 +4,7 @@ import { Plus, Trash2, ChevronDown, ChevronUp, Pencil, X, Check, Loader2 } from 
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
+import Pagination from '@/components/Pagination';
 
 const EMPTY_PILLAR = {
   code: '',
@@ -224,11 +225,19 @@ function Field({ label, value, onChange, placeholder, type = 'text', multiline =
   );
 }
 
-function PillarBlock({ pillar, questions, onDeletePillar, onEditPillar, onSaveQuestion, onDeleteQuestion, saving }) {
+function PillarBlock({ pillar, onDeletePillar, onEditPillar, onSaveQuestion, onDeleteQuestion, saving }) {
   const [open, setOpen] = useState(false);
   const [addingQ, setAddingQ] = useState(false);
   const [editingQId, setEditingQId] = useState(null);
   const [expandedQId, setExpandedQId] = useState(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const { data: questionPage, isLoading, isError } = useQuery({
+    queryKey: ['questions_all', pillar.code, page, pageSize],
+    queryFn: () => base44.functions.invoke('listManagementPage', { kind: 'questions', pillarCode: pillar.code, page, pageSize }).then(result => result.data),
+    enabled: open
+  });
+  const questions = questionPage?.records || [];
   const sorted = [...questions].sort((a, b) => a.order - b.order);
   const isSub = pillar.assessment_type === 'sub_assessment';
 
@@ -241,7 +250,7 @@ function PillarBlock({ pillar, questions, onDeletePillar, onEditPillar, onSaveQu
             <span className="text-sm font-semibold text-white">{pillar.name_pt}</span>
             {pillar.name_en && <span className="text-xs text-white/30 ml-2">{pillar.name_en}</span>}
           </div>
-          <span className="text-xs text-white/30">{pillar.weight}% · {sorted.length} questions</span>
+          <span className="text-xs text-white/30">{pillar.weight}%{questionPage ? ` · ${questionPage.total} questions` : ''}</span>
           <span className={`text-xs px-2 py-0.5 rounded-full font-medium ml-1 ${isSub ? 'bg-orange-500/20 text-orange-400' : 'bg-blue-500/20 text-blue-400'}`}>
             {isSub ? 'Sub-Assessment' : 'Main'}
           </span>
@@ -259,6 +268,8 @@ function PillarBlock({ pillar, questions, onDeletePillar, onEditPillar, onSaveQu
 
       {open && (
         <div className="p-3 space-y-2">
+          {isLoading && <div className="text-white/50 text-sm">A carregar perguntas...</div>}
+          {isError && <div className="text-red-400 text-sm">Não foi possível carregar as perguntas.</div>}
           {addingQ && (
             <QuestionForm
               onSave={async form => {
@@ -323,6 +334,8 @@ function PillarBlock({ pillar, questions, onDeletePillar, onEditPillar, onSaveQu
             </div>
           ))}
 
+          <Pagination page={page} pageSize={pageSize} total={questionPage?.total || 0} onPageChange={setPage} onPageSizeChange={size => { setPageSize(size); setPage(1); }} />
+
           <button onClick={() => { setAddingQ(true); setEditingQId(null); }} className="w-full flex items-center justify-center gap-1.5 py-2 rounded-lg border border-dashed border-white/10 text-xs text-white/30 hover:text-white/60 hover:border-white/20 transition-colors">
             <Plus className="w-3.5 h-3.5" />
             Add Question
@@ -347,12 +360,7 @@ export default function QuestionManager({ initialTemplateId = 'all' }) {
 
   const { data: pillars = [], isLoading: loadingPillars } = useQuery({
     queryKey: ['pillars'],
-    queryFn: () => base44.entities.Pillar.list('order', 100),
-  });
-
-  const { data: questions = [], isLoading: loadingQs } = useQuery({
-    queryKey: ['questions_all'],
-    queryFn: () => base44.entities.Question.list('order', 500),
+    queryFn: () => base44.entities.Pillar.filterAll({}, 'order'),
   });
 
   const selectedTemplate = templates.find((template) => template.id === selectedTemplateId) || null;
@@ -425,7 +433,7 @@ export default function QuestionManager({ initialTemplateId = 'all' }) {
     qc.invalidateQueries({ queryKey: ['questions_all'] });
   };
 
-  if (loadingPillars || loadingQs) {
+  if (loadingPillars) {
     return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-blue-500" /></div>;
   }
 
@@ -501,7 +509,6 @@ export default function QuestionManager({ initialTemplateId = 'all' }) {
             <PillarBlock
               key={pillar.id}
               pillar={pillar}
-              questions={questions.filter(question => question.pillar_code === pillar.code)}
               onDeletePillar={handleDeletePillar}
               onEditPillar={setEditingPillar}
               onSaveQuestion={handleSaveQuestion}

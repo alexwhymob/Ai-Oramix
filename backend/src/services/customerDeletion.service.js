@@ -1,4 +1,5 @@
-import { Assessment, AssessmentAnswer, ConsultantNote, Customer, Report } from '../models/index.js';
+import { ArchivedFile, Assessment, AssessmentAnswer, ConsultantNote, Customer, Report } from '../models/index.js';
+import { deleteArchivedExport } from './objectStorage.service.js';
 
 const MIN_REASON_LENGTH = 10;
 const MAX_REASON_LENGTH = 500;
@@ -23,6 +24,14 @@ export async function deleteCustomerCascade({ customerId, confirmation, reason }
     const assessmentIds = [...new Set([...directIds, ...linkedSubAssessments.map((assessment) => assessment.id)])];
 
     const filter = assessmentIds.length ? { assessment_id: { $in: assessmentIds } } : null;
+    stage = 'archived_files_lookup';
+    const archivedFiles = await ArchivedFile.find({ $or: [{ customer_id: customerId }, ...(filter ? [filter] : [])] }).lean();
+    stage = 'archived_files_delete';
+    for (const file of archivedFiles) {
+      await deleteArchivedExport(file.object_key);
+      await ArchivedFile.deleteOne({ _id: file._id });
+    }
+    completed.push('archivedFiles');
     stage = 'related_record_count';
     const [reports, answers, notes] = await Promise.all([
       filter ? Report.countDocuments(filter) : 0,
@@ -57,7 +66,8 @@ export async function deleteCustomerCascade({ customerId, confirmation, reason }
         assessments: assessmentIds.length,
         reports,
         answers,
-        consultantNotes: notes
+        consultantNotes: notes,
+        archivedFiles: archivedFiles.length
       },
       reason: reason.trim()
     };

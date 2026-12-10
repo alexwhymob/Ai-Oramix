@@ -1,40 +1,30 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis } from 'recharts';
 import { Users, ClipboardList, TrendingUp, CheckCircle2, ArrowRight, Clock, Award } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import ScoreBadge from '@/components/ScoreBadge';
-import { useCurrentUser } from '@/lib/useCurrentUser';
+import Pagination from '@/components/Pagination';
 import { getScoreColor } from '@/lib/scoring';
 import { getLevelDisplayColor, useMaturityData } from '@/lib/useMaturity';
 
 export default function AdminDashboard() {
-  const { user, isAccountManager } = useCurrentUser();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const { resolveLevel } = useMaturityData();
 
-  const { data: allAssessments = [] } = useQuery({
-    queryKey: ['all_assessments'],
-    queryFn: () => base44.entities.Assessment.list('-completed_at')
-  });
-  const { data: allCustomers = [] } = useQuery({
-    queryKey: ['all_customers'],
-    queryFn: () => base44.entities.Customer.list()
+  const { data: dashboard, isLoading, isError } = useQuery({
+    queryKey: ['dashboard', page, pageSize],
+    queryFn: () => base44.functions.invoke('getDashboard', { page, pageSize }).then(result => result.data)
   });
   const { data: allTemplates = [] } = useQuery({
     queryKey: ['assessment-templates'],
-    queryFn: () => base44.entities.AssessmentTemplate.list('order')
+    queryFn: () => base44.entities.AssessmentTemplate.filterAll({}, 'order')
   });
 
-  const customers = useMemo(
-    () => isAccountManager && user ? allCustomers.filter((customer) => customer.account_manager_id === user.id || customer.created_by_id === user.id) : allCustomers,
-    [allCustomers, isAccountManager, user]
-  );
-  const ownCustomerIds = useMemo(() => new Set(customers.map((customer) => customer.id)), [customers]);
-  const assessments = useMemo(() => {
-    const mainAssessments = allAssessments.filter((assessment) => assessment.assessment_type !== 'sub_assessment');
-    return isAccountManager ? mainAssessments.filter((assessment) => ownCustomerIds.has(assessment.customer_id)) : mainAssessments;
-  }, [allAssessments, isAccountManager, ownCustomerIds]);
+  const customers = useMemo(() => dashboard?.customers || [], [dashboard]);
+  const assessments = dashboard?.recent || [];
 
   const customerMap = useMemo(() => {
     const map = {};
@@ -52,35 +42,38 @@ export default function AdminDashboard() {
     return map;
   }, [allTemplates]);
 
-  const completed = assessments.filter((assessment) => assessment.status === 'completed');
-  const inProgress = assessments.filter((assessment) => assessment.status === 'in_progress');
-  const avgScore = completed.length > 0 ? completed.reduce((sum, assessment) => sum + (assessment.global_score || 0), 0) / completed.length : 0;
+  const completed = dashboard?.completed || [];
+  const completedCount = dashboard?.completedCount || 0;
+  const avgScore = completedCount > 0 ? dashboard.scoreSum / completedCount : 0;
 
   const chartData = useMemo(() => {
     const distribution = new Map();
 
-    completed.forEach((assessment) => {
-      const level = resolveLevel(assessment.global_score, templateMap[assessment.assessment_template_id]?.maturity_preset_id);
+    (dashboard?.distribution || []).forEach((group) => {
+      const score = group._id.score;
+      const level = resolveLevel(score, templateMap[group._id.template]?.maturity_preset_id);
       const name = level.label_pt || level.label_en || 'N/A';
       const current = distribution.get(name) || {
         name,
         value: 0,
-        color: getLevelDisplayColor(level, getScoreColor(assessment.global_score))
+        color: getLevelDisplayColor(level, getScoreColor(score))
       };
-      current.value += 1;
+      current.value += group.count;
       distribution.set(name, current);
     });
 
     return Array.from(distribution.values());
-  }, [completed, resolveLevel, templateMap]);
+  }, [dashboard, resolveLevel, templateMap]);
 
   const stats = [
-    { label: 'Total Customers', value: customers.length, icon: <Users className="w-5 h-5" />, color: 'text-blue-400' },
-    { label: 'Completed', value: completed.length, icon: <CheckCircle2 className="w-5 h-5" />, color: 'text-green-400' },
-    { label: 'In Progress', value: inProgress.length, icon: <Clock className="w-5 h-5" />, color: 'text-yellow-400' },
+    { label: 'Total Customers', value: dashboard?.customerCount || 0, icon: <Users className="w-5 h-5" />, color: 'text-blue-400' },
+    { label: 'Completed', value: completedCount, icon: <CheckCircle2 className="w-5 h-5" />, color: 'text-green-400' },
+    { label: 'In Progress', value: dashboard?.inProgressCount || 0, icon: <Clock className="w-5 h-5" />, color: 'text-yellow-400' },
     { label: 'Avg Score', value: avgScore > 0 ? `${avgScore.toFixed(2)}/5` : '-', icon: <TrendingUp className="w-5 h-5" />, color: 'text-purple-400' }
   ];
 
+  if (isLoading) return <div className="p-6 text-white/60">A carregar dashboard...</div>;
+  if (isError) return <div className="p-6 text-red-400">Não foi possível carregar o dashboard.</div>;
   return (
     <div className="p-6">
       <h1 className="text-2xl font-bold text-white mb-6">Dashboard</h1>
@@ -127,12 +120,12 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {completed.length > 0 && (
+      {completedCount > 0 && (
         <div className="bg-[#152233] border border-white/10 rounded-xl overflow-hidden mb-6">
           <div className="px-5 py-4 border-b border-white/10 flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-blue-400" />
             <h3 className="text-sm font-semibold text-white">Maturity Radar - All Customers</h3>
-            <span className="text-xs text-white/30 ml-1">{completed.length} completed</span>
+            <span className="text-xs text-white/30 ml-1">{completedCount} completed</span>
           </div>
           <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {completed.map((assessment) => {
@@ -201,6 +194,7 @@ export default function AdminDashboard() {
               );
             })}
           </div>
+          <div className="px-4"><Pagination page={page} pageSize={pageSize} pageSizeOptions={[20, 40, 80]} total={completedCount} onPageChange={setPage} onPageSizeChange={size => { setPageSize(size); setPage(1); }} /></div>
         </div>
       )}
 

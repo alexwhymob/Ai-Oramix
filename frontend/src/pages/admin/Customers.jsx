@@ -30,7 +30,7 @@ const EMPTY = {
 };
 
 export default function AdminCustomers() {
-  const { user, isAdmin, isAccountManager, isAiConsultant } = useCurrentUser();
+  const { isAdmin, isAccountManager, isAiConsultant } = useCurrentUser();
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
@@ -46,19 +46,20 @@ export default function AdminCustomers() {
   const [filterTemplate, setFilterTemplate] = useState('');
   const [filterSector, setFilterSector] = useState('');
   const [filterCompletion, setFilterCompletion] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [selected, setSelected] = useState({});
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkFailures, setBulkFailures] = useState([]);
 
-  const { data: allCustomers = [] } = useQuery({
-    queryKey: ['all_customers'],
-    queryFn: () => base44.entities.Customer.list('-created_date')
+  const { data: customerPage, isLoading: loadingCustomers, isError: customersError } = useQuery({
+    queryKey: ['customer-page', page, pageSize, search, filterSector, filterTemplate, filterCompletion],
+    queryFn: () => base44.functions.invoke('listCustomerPage', { page, pageSize, search, sector: filterSector, template: filterTemplate, status: filterCompletion }).then(result => result.data)
   });
   const { data: accountManagers = [] } = useQuery({
     queryKey: ['account_managers'],
     queryFn: () => base44.entities.User.list(),
     enabled: !isAccountManager && !isAiConsultant
-  });
-  const { data: assessments = [] } = useQuery({
-    queryKey: ['all_assessments'],
-    queryFn: () => base44.entities.Assessment.list()
   });
   const { data: templates = [] } = useQuery({
     queryKey: ['all_templates'],
@@ -70,11 +71,8 @@ export default function AdminCustomers() {
     [accountManagers]
   );
 
-  const customers = useMemo(() => (
-    isAccountManager && user
-      ? allCustomers.filter((customer) => customer.account_manager_id === user.id || customer.created_by_id === user.id)
-      : allCustomers
-  ), [allCustomers, isAccountManager, user]);
+  const customers = useMemo(() => customerPage?.records || [], [customerPage]);
+  const assessments = useMemo(() => customers.flatMap(customer => customer.assessments || []), [customers]);
 
   const mainAssessmentMap = useMemo(() => {
     const map = {};
@@ -109,26 +107,11 @@ export default function AdminCustomers() {
     return map;
   }, [templates]);
 
-  const filtered = useMemo(() => customers.filter((customer) => {
-    const matchesSearch = !search
-      || customer.name?.toLowerCase().includes(search.toLowerCase())
-      || customer.company?.toLowerCase().includes(search.toLowerCase())
-      || customer.email?.toLowerCase().includes(search.toLowerCase());
-
-    if (!matchesSearch) return false;
-    if (filterSector && customer.sector !== filterSector) return false;
-
-    const assessment = mainAssessmentMap[customer.id];
-    if (filterTemplate && assessment?.assessment_template_id !== filterTemplate) return false;
-
-    if (filterCompletion) {
-      if (filterCompletion === 'no_assessment') return !assessment;
-      if (!assessment) return false;
-      return assessment.status === filterCompletion;
-    }
-
-    return true;
-  }), [customers, search, filterSector, filterTemplate, filterCompletion, mainAssessmentMap]);
+  const filtered = customers;
+  const total = customerPage?.total || 0;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const selectedCustomers = Object.values(selected);
+  const allVisibleSelected = filtered.length > 0 && filtered.every(customer => selected[customer.id]);
 
   const activeFiltersCount = [filterTemplate, filterSector, filterCompletion].filter(Boolean).length;
 
@@ -227,6 +210,7 @@ export default function AdminCustomers() {
       }
 
       qc.invalidateQueries({ queryKey: ['all_customers'] });
+      qc.invalidateQueries({ queryKey: ['customer-page'] });
       qc.invalidateQueries({ queryKey: ['all_assessments'] });
       setFormOpen(false);
     } catch (error) {
@@ -249,6 +233,9 @@ export default function AdminCustomers() {
       toast.success(`Customer deleted with ${deleted.assessments || 0} assessment(s) and related data.`);
       qc.invalidateQueries({ queryKey: ['all_assessments'] });
       qc.invalidateQueries({ queryKey: ['all_customers'] });
+      qc.invalidateQueries({ queryKey: ['customer-page'] });
+      setPage(1);
+      setSelected(previous => { const next = { ...previous }; delete next[deleteCustomer.id]; return next; });
       setDeleteCustomer(null);
       setDeleteReason('');
       setDeleteConfirmation('');
@@ -257,6 +244,27 @@ export default function AdminCustomers() {
     } finally {
       setDeleting(false);
     }
+  };
+
+  const handleBulkDelete = async () => {
+    setDeleting(true);
+    const failures = [];
+    const succeeded = [];
+    for (const customer of selectedCustomers) {
+      try {
+        await base44.functions.invoke('deleteCustomerCascade', { customerId: customer.id, confirmation: customer.company, reason: deleteReason });
+        succeeded.push(customer.id);
+      } catch (error) {
+        failures.push({ customer, message: error?.data?.message || error?.message || 'Erro desconhecido' });
+      }
+    }
+    setSelected(previous => Object.fromEntries(Object.entries(previous).filter(([id]) => !succeeded.includes(id))));
+    setBulkFailures(failures);
+    setDeleting(false);
+    setPage(1);
+    await Promise.all([qc.invalidateQueries({ queryKey: ['customer-page'] }), qc.invalidateQueries({ queryKey: ['all_assessments'] }), qc.invalidateQueries({ queryKey: ['all_customers'] })]);
+    if (!failures.length) { setBulkOpen(false); setDeleteReason(''); setDeleteConfirmation(''); toast.success(`${succeeded.length} cliente(s) eliminados.`); }
+    else toast.error(`${failures.length} cliente(s) não foram eliminados.`);
   };
 
   return (
@@ -275,7 +283,7 @@ export default function AdminCustomers() {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
         <input
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => { setSearch(event.target.value); setPage(1); }}
           placeholder="Search by name, company or email..."
           className="w-full bg-[#152233] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none focus:border-blue-500/50"
         />
@@ -286,7 +294,7 @@ export default function AdminCustomers() {
 
         <select
           value={filterTemplate}
-          onChange={(event) => setFilterTemplate(event.target.value)}
+          onChange={(event) => { setFilterTemplate(event.target.value); setPage(1); }}
           className="bg-[#152233] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white/70 focus:outline-none focus:border-blue-500/50 cursor-pointer"
         >
           <option value="">Todos os templates</option>
@@ -299,7 +307,7 @@ export default function AdminCustomers() {
 
         <select
           value={filterSector}
-          onChange={(event) => setFilterSector(event.target.value)}
+          onChange={(event) => { setFilterSector(event.target.value); setPage(1); }}
           className="bg-[#152233] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white/70 focus:outline-none focus:border-blue-500/50 cursor-pointer"
         >
           <option value="">Todos os sectores</option>
@@ -308,7 +316,7 @@ export default function AdminCustomers() {
 
         <select
           value={filterCompletion}
-          onChange={(event) => setFilterCompletion(event.target.value)}
+          onChange={(event) => { setFilterCompletion(event.target.value); setPage(1); }}
           className="bg-[#152233] border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white/70 focus:outline-none focus:border-blue-500/50 cursor-pointer"
         >
           <option value="">Todos os estados</option>
@@ -324,6 +332,7 @@ export default function AdminCustomers() {
               setFilterTemplate('');
               setFilterSector('');
               setFilterCompletion('');
+              setPage(1);
             }}
             className="flex items-center gap-1 text-xs text-white/40 hover:text-white/70 transition-colors ml-1"
           >
@@ -333,15 +342,18 @@ export default function AdminCustomers() {
         )}
 
         <span className="ml-auto text-xs text-white/30">
-          {filtered.length} cliente{filtered.length !== 1 ? 's' : ''}
+          {total} cliente{total !== 1 ? 's' : ''}
         </span>
       </div>
+
+      {isAdmin && selectedCustomers.length > 0 && <div className="mb-3 flex items-center gap-3 text-white"><span>{selectedCustomers.length} selecionado(s)</span><Button variant="destructive" onClick={() => { setDeleteReason(''); setDeleteConfirmation(''); setBulkFailures([]); setBulkOpen(true); }}>Eliminar selecionados</Button><Button variant="outline" onClick={() => setSelected({})}>Limpar seleção</Button></div>}
 
       <div className="bg-[#152233] border border-white/10 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-white/10 text-white/40 text-xs">
+                {isAdmin && <th className="px-4"><input type="checkbox" aria-label="Selecionar clientes desta página" checked={allVisibleSelected} onChange={(event) => setSelected(previous => { const next = { ...previous }; filtered.forEach(customer => { if (event.target.checked) next[customer.id] = customer; else delete next[customer.id]; }); return next; })} /></th>}
                 <th className="text-left px-4 py-3 font-medium">Customer</th>
                 <th className="text-left px-4 py-3 font-medium hidden md:table-cell">Company</th>
                 <th className="text-left px-4 py-3 font-medium hidden lg:table-cell">Sector</th>
@@ -361,6 +373,7 @@ export default function AdminCustomers() {
 
                 return (
                   <tr key={customer.id} className="hover:bg-white/5 transition-colors">
+                    {isAdmin && <td className="px-4"><input type="checkbox" aria-label={`Selecionar ${customer.name}`} checked={!!selected[customer.id]} onChange={(event) => setSelected(previous => { const next = { ...previous }; if (event.target.checked) next[customer.id] = customer; else delete next[customer.id]; return next; })} /></td>}
                     <td className="px-4 py-3.5">
                       <div className="font-medium text-white">{customer.name}</div>
                       <div className="text-xs text-white/40">{customer.email}</div>
@@ -450,13 +463,14 @@ export default function AdminCustomers() {
               })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-white/30 text-sm">No customers found</td>
+                  <td colSpan={isAdmin ? 8 : 7} className="px-4 py-8 text-center text-white/30 text-sm">{loadingCustomers ? 'A carregar clientes...' : customersError ? 'Não foi possível carregar os clientes.' : 'No customers found'}</td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
       </div>
+      <div className="flex items-center justify-end gap-3 mt-4 text-sm text-white/70"><label htmlFor="customer-page-size">Por página</label><select id="customer-page-size" className="bg-[#152233] border border-white/10 rounded p-1" value={pageSize} onChange={event => { setPageSize(Number(event.target.value)); setPage(1); }}>{[25, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select><Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Anterior</Button><span>Página {page} de {pageCount}</span><Button variant="outline" disabled={page >= pageCount} onClick={() => setPage(page + 1)}>Próxima</Button></div>
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
@@ -549,7 +563,7 @@ export default function AdminCustomers() {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Customer</AlertDialogTitle>
-            <AlertDialogDescription>This permanently deletes <strong>{deleteCustomer?.name}</strong>, all assessments, answers, reports and consultant notes. Audit records are retained.</AlertDialogDescription>
+            <AlertDialogDescription>This permanently deletes <strong>{deleteCustomer?.name}</strong>, all assessments, answers, reports, consultant notes and archived files. Audit records are retained.</AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-3 py-2">
             <div>
@@ -567,6 +581,7 @@ export default function AdminCustomers() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AlertDialog open={bulkOpen} onOpenChange={open => { if (!deleting) setBulkOpen(open); }}><AlertDialogContent className="max-h-[90vh] overflow-y-auto"><AlertDialogHeader><AlertDialogTitle>Eliminar {selectedCustomers.length} cliente(s)</AlertDialogTitle><AlertDialogDescription>Esta ação elimina permanentemente os clientes selecionados e as avaliações, respostas, relatórios, notas e ficheiros arquivados associados. Os registos de auditoria são mantidos.</AlertDialogDescription></AlertDialogHeader><ul className="max-h-40 overflow-auto text-sm">{selectedCustomers.map(customer => <li key={customer.id}>{customer.name} — {customer.company} ({customer.email})</li>)}</ul>{bulkFailures.length > 0 && <ul className="text-red-600 text-sm">{bulkFailures.map(({ customer, message }) => <li key={customer.id}>{customer.name}: {message}</li>)}</ul>}<div><Label htmlFor="bulk-confirm">Escreva ELIMINAR para confirmar</Label><Input id="bulk-confirm" value={deleteConfirmation} onChange={event => setDeleteConfirmation(event.target.value)} disabled={deleting} /></div><div><Label htmlFor="bulk-reason">Justificação (10-500 caracteres)</Label><textarea id="bulk-reason" maxLength={500} value={deleteReason} onChange={event => setDeleteReason(event.target.value)} disabled={deleting} className="w-full min-h-20 rounded-md border border-input bg-background px-3 py-2 text-sm" /></div><AlertDialogFooter><AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel><AlertDialogAction className="bg-red-500 hover:bg-red-600" disabled={deleting || !selectedCustomers.length || deleteConfirmation !== 'ELIMINAR' || deleteReason.trim().length < 10} onClick={event => { event.preventDefault(); handleBulkDelete(); }}>{deleting ? 'A eliminar...' : 'Eliminar permanentemente'}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     </div>
   );
 }
