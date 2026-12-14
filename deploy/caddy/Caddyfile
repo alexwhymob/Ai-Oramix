@@ -2,3 +2,7 @@
 readiness.oramix.pt {
     reverse_proxy frontend:5175
 }
+
+aireadiness.oramix.pt {
+    redir https://readiness.oramix.pt{uri} 308
+}
